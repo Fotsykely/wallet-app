@@ -1,5 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 
+import { listActiveEnvelopes } from '@/db/repositories/references';
 import { readSettings } from '@/db/repositories/settings';
 import { allocations, transactions } from '@/db/schema';
 import { UNALLOCATED_ENVELOPE_ID } from '@/domain/constants';
@@ -13,13 +14,7 @@ import {
 
 import { getBalances, getEnvelopeStates } from './balances';
 import { atomically, type ServiceContext } from './context';
-import {
-  insertAllocation,
-  listActiveEnvelopes,
-  requireAccount,
-  requireEnvelope,
-  requireTransaction,
-} from './records';
+import { insertAllocation, requireAccount, requireEnvelope, requireTransaction } from './records';
 
 type CommonInput = {
   amount: number;

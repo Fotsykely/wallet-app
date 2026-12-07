@@ -1,9 +1,8 @@
 import { readAccountTotals, readEnvelopeTotals } from '@/db/repositories/balanceTotals';
+import { listActiveEnvelopes } from '@/db/repositories/references';
 import type { AppDatabase } from '@/db/types';
 import { computeBalances, type Balances } from '@/domain/balances';
 import type { EnvelopeState } from '@/domain/rules';
-
-import { listActiveEnvelopes } from './records';
 
 export function getBalances(db: AppDatabase): Balances {
   return computeBalances(readAccountTotals(db), readEnvelopeTotals(db));

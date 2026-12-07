@@ -1,5 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 
+import { isActiveEnvelope } from '@/db/repositories/references';
 import { accounts, allocations, envelopes, transactions } from '@/db/schema';
 import type { AppDatabase } from '@/db/types';
 import { RuleError } from '@/domain/rules';
@@ -7,12 +8,6 @@ import { RuleError } from '@/domain/rules';
 import type { ServiceContext } from './context';
 
 const unknown = (id: string) => new RuleError({ code: 'unknown_record', id });
-
-const isActiveEnvelope = and(isNull(envelopes.deletedAt), eq(envelopes.archived, false));
-
-export function listActiveEnvelopes(db: AppDatabase) {
-  return db.select().from(envelopes).where(isActiveEnvelope).all();
-}
 
 /** An envelope that still exists and is not archived. */
 export function requireEnvelope(db: AppDatabase, id: string) {
