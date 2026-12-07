@@ -12,7 +12,11 @@ describe('savings code', () => {
     const first = items.get('savings_pin')!;
     await savePin('4821');
 
-    expect(first).not.toContain('4821');
+    // Only a salt and a SHA-256 hash: the code itself is nowhere.
+    expect(JSON.parse(first)).toEqual({
+      salt: expect.stringMatching(/^[0-9a-f]{32}$/),
+      hash: expect.stringMatching(/^[0-9a-f]{64}$/),
+    });
     expect(items.get('savings_pin')).not.toBe(first);
     expect(await hasPin()).toBe(true);
   });
