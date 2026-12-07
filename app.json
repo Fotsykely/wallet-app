@@ -29,7 +29,15 @@
       ],
       "expo-asset",
       "expo-sqlite",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-secure-store",
+        { "faceIDPermission": "Wallet utilise Face ID pour protéger ton épargne." }
+      ],
+      [
+        "expo-local-authentication",
+        { "faceIDPermission": "Wallet utilise Face ID pour protéger ton épargne." }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
