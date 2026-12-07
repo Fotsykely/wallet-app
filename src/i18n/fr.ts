@@ -80,6 +80,7 @@ export const fr = {
     overdrawn: 'Dépassée',
     envelopeHint: 'Toucher pour ajouter de l’argent',
     nextPlanned: 'Prochaine dépense prévue',
+    duePlanned: 'À confirmer',
     startTitle: 'Pour commencer',
     startDescription:
       'Ajoute comme revenu l’argent que tu as aujourd’hui, puis répartis-le dans tes enveloppes.',
@@ -158,6 +159,7 @@ export const fr = {
     account_not_empty: 'Ce compte n’est pas vide. Transfère d’abord son solde.',
     last_account: 'Il faut garder au moins un compte.',
     invalid_percent: 'Des pourcentages entiers, de 100 % au maximum au total.',
+    past_date: 'Choisis une date à partir d’aujourd’hui.',
     unexpected: 'Impossible d’enregistrer. Rien n’a été modifié.',
   },
   history: {
@@ -281,6 +283,30 @@ export const fr = {
   upcoming: {
     emptyTitle: 'Rien de prévu',
     emptyDescription: 'Planifie un achat : son montant sera réservé dès maintenant.',
+    reserved: 'Total réservé',
+    add: 'Prévoir une dépense',
+  },
+  planned: {
+    title: 'Dépense prévue',
+    amount: 'Montant',
+    envelope: 'Enveloppe',
+    date: 'Date prévue',
+    note: 'Note (ex. Montre)',
+    remaining: (envelope: string, amount: string) => `Il restera ${amount} dans ${envelope}`,
+    shortfall: (envelope: string, amount: string) =>
+      `Il manque ${amount} dans ${envelope}. La dépense sera prévue quand même.`,
+    save: 'Prévoir',
+    saved: 'Dépense prévue, montant réservé',
+    account: 'Payé avec',
+    confirm: 'Confirmer la dépense',
+    confirmed: 'Dépense enregistrée',
+    postpone: 'Reporter à',
+    otherDate: 'Autre date',
+    postponed: (date: string) => `Reportée au ${date}`,
+    cancel: 'Annuler cette dépense',
+    cancelled: 'Dépense annulée, argent libéré',
+    notFound: 'Cette dépense n’est plus en attente.',
+    hint: 'Toucher pour confirmer, reporter ou annuler',
   },
   settings: {
     calendar: 'Calendrier',

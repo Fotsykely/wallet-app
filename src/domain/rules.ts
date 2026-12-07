@@ -21,7 +21,8 @@ export type RuleViolation =
   | { code: 'has_planned' }
   | { code: 'account_not_empty' }
   | { code: 'last_account' }
-  | { code: 'invalid_percent' };
+  | { code: 'invalid_percent' }
+  | { code: 'past_date' };
 
 /** A business rule refused the operation. Nothing was written. */
 export class RuleError extends Error {

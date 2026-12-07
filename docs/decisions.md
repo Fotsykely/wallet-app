@@ -105,6 +105,14 @@ Validées le 7 décembre 2026. Elles priment sur [cahier-des-charges.md](cahier-
 38. **Catégories** : créées et supprimées dans les Réglages. Une catégorie supprimée n'est plus
     proposée, mais les anciennes transactions gardent son nom.
 
+## Dépenses prévues (étape 6)
+
+39. **Date** : une dépense prévue se crée ou se reporte à aujourd'hui ou plus tard, jamais dans le
+    passé.
+40. **Échéance** : rien n'est confirmé automatiquement. Le jour venu, et tant qu'elle n'est pas
+    traitée, elle apparaît sur l'Accueil dans « À confirmer ». Montant et compte restent
+    modifiables ; une annulation peut être défaite.
+
 ## Écarts avec la stack recommandée
 
 - **UI** : composants maison seuls, sans Tamagui ni React Native Paper. Le design est simple et une

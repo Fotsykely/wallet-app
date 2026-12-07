@@ -7,7 +7,9 @@ import {
   cancelPlannedExpense,
   confirmPlannedExpense,
   createPlannedExpense,
+  getUpcoming,
   postponePlannedExpense,
+  restorePlannedExpense,
 } from '../planned';
 
 function setup() {
@@ -100,6 +102,31 @@ describe('planned expenses', () => {
     expect(row(id).status).toBe('cancelled');
     expect(balances().envelopes[ids.leisure]).toBe(100_000);
     expect(balances().invariantGap).toBe(0);
+  });
+
+  it('refuses a date already past', () => {
+    const { context, watch } = setup();
+    const { id } = createPlannedExpense(context, { ...watch, dueDate: '2026-12-07' });
+
+    for (const operation of [
+      () => createPlannedExpense(context, { ...watch, dueDate: '2026-12-06' }),
+      () => postponePlannedExpense(context, id, '2026-12-01'),
+    ]) {
+      expect(violationOf(operation)).toEqual({ code: 'past_date' });
+    }
+  });
+
+  it('reserves again when a cancellation is undone', () => {
+    const { context, balances, db, watch, row } = setup();
+    const { id } = createPlannedExpense(context, watch);
+    cancelPlannedExpense(context, id);
+
+    restorePlannedExpense(context, id);
+
+    expect(row(id).status).toBe('pending');
+    expect(balances().reserved).toBe(60_000);
+    expect(getUpcoming(db)).toMatchObject({ totalReserved: 60_000, items: [{ note: 'Montre' }] });
+    expect(violationOf(() => restorePlannedExpense(context, id)).code).toBe('unknown_record');
   });
 
   it('refuses to act twice on the same plan', () => {

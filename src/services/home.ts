@@ -1,4 +1,4 @@
-import { readNextPlannedExpense } from '@/db/repositories/planned';
+import { readPendingPlanned } from '@/db/repositories/planned';
 import { readSettings } from '@/db/repositories/settings';
 import { readTotals, readTransactions } from '@/db/repositories/transactions';
 import type { AppDatabase } from '@/db/types';
@@ -15,11 +15,15 @@ export function getHomeOverview(db: AppDatabase, today: LocalDate, monthOffset: 
   const settings = readSettings(db);
   const month = shiftPeriod(periodContaining('month', today, settings), monthOffset, settings);
 
+  const planned = readPendingPlanned(db);
+
   return {
     ...getBudgetOverview(db, today),
     month,
     ...readTotals(db, periodBounds(month)),
-    nextPlanned: readNextPlannedExpense(db),
+    /** To confirm today (or late), and the one coming after. */
+    duePlanned: planned.filter((item) => item.dueDate <= today),
+    nextPlanned: planned.find((item) => item.dueDate > today),
     /** Nothing recorded yet: the screen explains how to start. */
     isNewUser: getBalances(db).total === 0 && readTransactions(db, {}, 1).length === 0,
   };

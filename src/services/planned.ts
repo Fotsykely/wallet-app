@@ -1,7 +1,10 @@
 import { and, eq, isNull } from 'drizzle-orm';
 
+import { readPendingPlanned } from '@/db/repositories/planned';
+import { readSettings } from '@/db/repositories/settings';
 import { plannedExpenses } from '@/db/schema';
-import type { LocalDate } from '@/domain/periods';
+import type { AppDatabase } from '@/db/types';
+import { toLocalDate, type LocalDate } from '@/domain/periods';
 import { assertAmount, RuleError, shortfallFor } from '@/domain/rules';
 
 import { getBalances } from './balances';
@@ -18,6 +21,27 @@ function requirePending({ db }: ServiceContext, id: string) {
   if (!row) throw new RuleError({ code: 'unknown_record', id });
   if (row.status !== 'pending') throw new RuleError({ code: 'not_pending', id });
   return row;
+}
+
+/** A plan looks ahead: today at the earliest. */
+function assertNotPast({ now }: ServiceContext, dueDate: LocalDate): void {
+  if (dueDate < toLocalDate(now())) throw new RuleError({ code: 'past_date' });
+}
+
+function requireOpenEnvelope(db: AppDatabase, id: string) {
+  const envelope = requireEnvelope(db, id);
+  if (envelope.isLocked) throw new RuleError({ code: 'envelope_locked', envelopeId: id });
+  return envelope;
+}
+
+/** The "upcoming" list, and the money it keeps aside. */
+export function getUpcoming(db: AppDatabase) {
+  const items = readPendingPlanned(db);
+  return {
+    currency: readSettings(db).currency,
+    items,
+    totalReserved: items.reduce((total, item) => total + item.amount, 0),
+  };
 }
 
 function updatePlanned(
@@ -41,10 +65,8 @@ export function createPlannedExpense(
 ) {
   return atomically(context, (tx) => {
     assertAmount(input.amount);
-    const envelope = requireEnvelope(tx.db, input.envelopeId);
-    if (envelope.isLocked) {
-      throw new RuleError({ code: 'envelope_locked', envelopeId: envelope.id });
-    }
+    assertNotPast(tx, input.dueDate);
+    const envelope = requireOpenEnvelope(tx.db, input.envelopeId);
     const shortfall = shortfallFor(input.amount, getBalances(tx.db).envelopes[envelope.id]);
 
     const id = tx.createId();
@@ -92,6 +114,7 @@ export function postponePlannedExpense(
 ): void {
   atomically(context, (tx) => {
     requirePending(tx, id);
+    assertNotPast(tx, dueDate);
     updatePlanned(tx, id, { dueDate });
   });
 }
@@ -101,5 +124,15 @@ export function cancelPlannedExpense(context: ServiceContext, id: string): void 
   atomically(context, (tx) => {
     requirePending(tx, id);
     updatePlanned(tx, id, { status: 'cancelled' });
+  });
+}
+
+/** Undoes a cancellation: the money is reserved again. */
+export function restorePlannedExpense(context: ServiceContext, id: string): void {
+  atomically(context, (tx) => {
+    const row = tx.db.select().from(plannedExpenses).where(eq(plannedExpenses.id, id)).get();
+    if (row?.status !== 'cancelled') throw new RuleError({ code: 'unknown_record', id });
+    requireOpenEnvelope(tx.db, row.envelopeId);
+    updatePlanned(tx, id, { status: 'pending' });
   });
 }

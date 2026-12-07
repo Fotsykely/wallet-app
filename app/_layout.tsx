@@ -48,6 +48,8 @@ export default function RootLayout() {
         <Stack.Screen name="account/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="account/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="income-rules" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="planned/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="planned/[id]" options={{ presentation: 'modal' }} />
       </Stack>
       <Snackbar />
       <StatusBar style={isDark ? 'light' : 'dark'} />

@@ -482,3 +482,81 @@ describe('budget', () => {
     expect(screen.queryByText('Restaurant')).toBeNull();
   });
 });
+
+describe('planned expenses', () => {
+  jest.setTimeout(30_000);
+
+  const watch = /^Montre, 20\s000\sAr, Demain/;
+
+  /** Funds "Courses" with 50 000 Ar, then plans a 20 000 Ar purchase for tomorrow. */
+  async function planWatch() {
+    await renderApp();
+    await fundGroceries();
+    await press(fr.tabs.upcoming, 'tab');
+    await press(fr.upcoming.add);
+    await fill(fr.planned.amount, '20000');
+    await fill(fr.planned.note, 'Montre');
+    await press(fr.planned.save);
+  }
+
+  it('US12: reserves the money and shows the countdown', async () => {
+    await planWatch();
+
+    expect(screen.getByRole('button', { name: watch })).toBeTruthy();
+    expect(screen.getByText(fr.upcoming.reserved)).toBeTruthy();
+
+    await press(fr.tabs.home, 'tab');
+    expect(screen.getByRole('button', { name: groceries('30\\s000') })).toBeTruthy();
+    expect(screen.getByText(fr.home.nextPlanned)).toBeTruthy();
+  });
+
+  it('US13: confirms with the amount really paid', async () => {
+    await planWatch();
+
+    await press(watch);
+    await fill(fr.planned.amount, '25000');
+    await press(fr.planned.confirm);
+
+    expect(screen).toHavePathname('/upcoming');
+    expect(screen.getByText(fr.upcoming.emptyTitle)).toBeTruthy();
+    await press(fr.tabs.home, 'tab');
+    expect(screen.getByRole('button', { name: groceries('25\\s000') })).toBeTruthy();
+  });
+
+  it('US13: cancels, then undoes the cancellation', async () => {
+    await planWatch();
+
+    await press(watch);
+    await press(fr.planned.cancel);
+    expect(screen.getByText(fr.upcoming.emptyTitle)).toBeTruthy();
+
+    await press(fr.actions.undo);
+    expect(screen.getByRole('button', { name: watch })).toBeTruthy();
+  });
+
+  it('US13: postpones', async () => {
+    await planWatch();
+
+    await press(watch);
+    await press(fr.dates.inDays(7));
+
+    expect(screen.getByRole('button', { name: /^Montre, 20\s000\sAr, Dans 7 jours/ })).toBeTruthy();
+  });
+
+  it('R6: warns that the envelope is short, and offers to cover on the day', async () => {
+    await renderApp();
+    await fundGroceries();
+    await press(fr.tabs.upcoming, 'tab');
+    await press(fr.upcoming.add);
+    await fill(fr.planned.amount, '60000');
+    expect(screen.getByText(/^Il manque 10\s000\sAr dans Courses/)).toBeTruthy();
+    await press(fr.planned.save);
+
+    await press(/^Courses, 60\s000\sAr, Demain/);
+    await press(fr.planned.confirm);
+
+    expect(screen.getByText(fr.cover.title('Courses'))).toBeTruthy();
+    await press(new RegExp(`^${fr.seed.unallocated}, `));
+    expect(screen.getByText(fr.upcoming.emptyTitle)).toBeTruthy();
+  });
+});

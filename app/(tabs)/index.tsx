@@ -1,12 +1,10 @@
 import { router } from 'expo-router';
-import { CalendarClock } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { AppDatabase } from '@/db/types';
 import { useDatabaseValue } from '@/db/useDatabaseValue';
 import { UNALLOCATED_ENVELOPE_ID } from '@/domain/constants';
-import { formatCountdown } from '@/i18n/dates';
 import { fr } from '@/i18n/fr';
 import { getHomeOverview } from '@/services/home';
 import { AppText } from '@/ui/components/AppText';
@@ -20,10 +18,10 @@ import { RolloverCard } from '@/ui/budget/RolloverCard';
 import { UnallocatedBanner } from '@/ui/budget/UnallocatedBanner';
 import { useToday } from '@/ui/hooks/useToday';
 import { MonthSummary } from '@/ui/home/MonthSummary';
-import { sizes, spacing, useTheme } from '@/ui/theme';
+import { PlannedRow } from '@/ui/planned/PlannedRow';
+import { spacing } from '@/ui/theme';
 
 export default function HomeScreen() {
-  const { colors } = useTheme();
   const today = useToday();
   const [monthOffset, setMonthOffset] = useState(0);
   const [allocatingTo, setAllocatingTo] = useState<string | null>(null);
@@ -32,7 +30,7 @@ export default function HomeScreen() {
     [today, monthOffset],
   );
   const overview = useDatabaseValue(read);
-  const { currency, availableToSpend, unallocated, envelopes, nextPlanned } = overview;
+  const { currency, availableToSpend, unallocated, envelopes, duePlanned, nextPlanned } = overview;
 
   return (
     <Screen>
@@ -58,6 +56,17 @@ export default function HomeScreen() {
               router.push({ pathname: '/transaction/new', params: { type: 'income' } })
             }
           />
+        </Card>
+      )}
+
+      {duePlanned.length > 0 && (
+        <Card>
+          <AppText variant="subtitle" accessibilityRole="header">
+            {fr.home.duePlanned}
+          </AppText>
+          {duePlanned.map((item) => (
+            <PlannedRow key={item.id} item={item} currency={currency} today={today} />
+          ))}
         </Card>
       )}
 
@@ -95,19 +104,11 @@ export default function HomeScreen() {
       </Card>
 
       {nextPlanned && (
-        <Card accessible>
-          <View style={styles.plannedTitle}>
-            <CalendarClock size={sizes.iconMd} color={colors.textMuted} />
-            <AppText variant="caption" color="textMuted">
-              {fr.home.nextPlanned} · {formatCountdown(nextPlanned.dueDate, today)}
-            </AppText>
-          </View>
-          <View style={styles.plannedLine}>
-            <AppText style={styles.plannedName}>
-              {nextPlanned.note || nextPlanned.envelopeName}
-            </AppText>
-            <Money variant="subtitle" amount={nextPlanned.amount} currency={currency} />
-          </View>
+        <Card>
+          <AppText variant="caption" color="textMuted" accessibilityRole="header">
+            {fr.home.nextPlanned}
+          </AppText>
+          <PlannedRow item={nextPlanned} currency={currency} today={today} />
         </Card>
       )}
 
@@ -125,7 +126,4 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   hero: { alignItems: 'center', paddingTop: spacing.sm },
-  plannedTitle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  plannedLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  plannedName: { flex: 1 },
 });

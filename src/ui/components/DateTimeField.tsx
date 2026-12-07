@@ -13,10 +13,13 @@ type DateTimeFieldProps = {
   label: string;
   mode: 'date' | 'time';
   value: number;
+  /** Earliest day that can be picked. */
+  minimum?: number;
   onChange: (timestamp: number) => void;
 };
 
-export function DateTimeField({ label, mode, value, onChange }: DateTimeFieldProps) {
+export function DateTimeField({ label, mode, value, minimum, onChange }: DateTimeFieldProps) {
+  const minimumDate = minimum === undefined ? undefined : new Date(minimum);
   const { colors, isDark } = useTheme();
 
   if (Platform.OS === 'ios') {
@@ -28,6 +31,7 @@ export function DateTimeField({ label, mode, value, onChange }: DateTimeFieldPro
         <DateTimePicker
           value={new Date(value)}
           mode={mode}
+          minimumDate={minimumDate}
           display="compact"
           themeVariant={isDark ? 'dark' : 'light'}
           accentColor={colors.primary}
@@ -47,6 +51,7 @@ export function DateTimeField({ label, mode, value, onChange }: DateTimeFieldPro
         DateTimePickerAndroid.open({
           value: new Date(value),
           mode,
+          minimumDate,
           is24Hour: true,
           onValueChange: (_event, picked) => onChange(picked.getTime()),
         })
