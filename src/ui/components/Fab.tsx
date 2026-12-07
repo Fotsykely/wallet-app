@@ -19,7 +19,7 @@ export function Fab({ onPress, accessibilityLabel, style }: FabProps) {
       accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [
         styles.fab,
-        { backgroundColor: colors.primary },
+        { backgroundColor: colors.primary, shadowColor: colors.shadow },
         pressed && styles.pressed,
         style,
       ]}
@@ -37,7 +37,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 4,
-    shadowColor: '#000000',
     shadowOpacity: 0.25,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 4 },

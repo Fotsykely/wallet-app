@@ -28,6 +28,7 @@ App mobile personnelle de budget par enveloppes. Hors ligne d'abord, un seul uti
   - `services/` : les actions. **Toute écriture passe par là** ; un refus lève `RuleError`.
   - `db/` : schéma, migrations, lectures.
   - `ui/` : composants et thème. `i18n/` : textes. `test/` : outils de test.
+  - `stores/` : état d'interface seulement (Zustand) ; les données viennent de la base.
 
 ## Commandes
 

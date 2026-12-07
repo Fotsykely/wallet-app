@@ -6,7 +6,7 @@ import { sizes, spacing, useTheme } from '@/ui/theme';
 
 import { AppText } from './AppText';
 
-type ScreenProps = { title: string; children: ReactNode };
+type ScreenProps = { title?: string; children: ReactNode };
 
 export function Screen({ title, children }: ScreenProps) {
   const { colors } = useTheme();
@@ -17,9 +17,11 @@ export function Screen({ title, children }: ScreenProps) {
       style={{ backgroundColor: colors.background }}
       contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg }]}
     >
-      <AppText variant="headline" accessibilityRole="header">
-        {title}
-      </AppText>
+      {title && (
+        <AppText variant="headline" accessibilityRole="header">
+          {title}
+        </AppText>
+      )}
       {children}
     </ScrollView>
   );

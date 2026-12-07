@@ -6,10 +6,14 @@ import type { AppDatabase } from './types';
 
 /**
  * A value computed from the database, refreshed after every change. Unlike Drizzle's live query,
- * it can read several tables. `read` must be a stable (module level) function.
+ * it can read several tables. `read` must keep its identity until its parameters change
+ * (a module level function, or `useCallback`).
  */
 export function useDatabaseValue<T>(read: (database: AppDatabase) => T): T {
-  const [value, setValue] = useState(() => read(db));
+  const [snapshot, setSnapshot] = useState(() => ({ read, value: read(db) }));
+
+  // A new question (another period, another filter) is answered before anything is shown.
+  if (snapshot.read !== read) setSnapshot({ read, value: read(db) });
 
   useEffect(() => {
     let scheduled: ReturnType<typeof setTimeout> | undefined;
@@ -17,7 +21,7 @@ export function useDatabaseValue<T>(read: (database: AppDatabase) => T): T {
     const listener = addDatabaseChangeListener(() => {
       scheduled ??= setTimeout(() => {
         scheduled = undefined;
-        setValue(read(db));
+        setSnapshot({ read, value: read(db) });
       }, 0);
     });
     return () => {
@@ -26,5 +30,5 @@ export function useDatabaseValue<T>(read: (database: AppDatabase) => T): T {
     };
   }, [read]);
 
-  return value;
+  return snapshot.value;
 }

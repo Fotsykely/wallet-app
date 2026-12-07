@@ -67,6 +67,20 @@ Validées le 7 décembre 2026. Elles priment sur [cahier-des-charges.md](cahier-
     dans l'ordre de la liste, tant qu'il reste de l'argent. Le faire deux fois n'ajoute rien.
 24. **Supprimer une dépense issue d'une planifiée** ne recrée pas la réservation.
 
+## Écrans de saisie et d'historique (étape 4)
+
+25. **Accueil** : les soldes sont toujours ceux d'aujourd'hui. Le sélecteur de mois ne change que la
+    carte « Revenus / Dépenses », d'où sa place à l'intérieur de la carte.
+26. **Barre d'une enveloppe** : dépensé ce mois ÷ (dépensé + reste). L'argent réservé par une
+    dépense prévue n'est pas compté comme disponible.
+27. **Totaux de l'historique** : revenus et dépenses seulement. Transferts et ajustements sont
+    listés mais ne comptent pas.
+28. **Modèles rapides** : proposés à partir de deux saisies identiques ; un toucher enregistre
+    directement, avec « Annuler » pendant 5 secondes.
+29. **Répartir** (avancé de l'étape 5, sans lui aucune dépense n'est testable) : depuis le bandeau
+    « À répartir » ou en touchant une enveloppe. « Annuler » n'est pas proposé pour une enveloppe
+    verrouillée (R3).
+
 ## Écarts avec la stack recommandée
 
 - **UI** : composants maison seuls, sans Tamagui ni React Native Paper. Le design est simple et une

@@ -1,4 +1,4 @@
-import { darkColors, lightColors, type ColorToken } from '../tokens';
+import { accentColors, darkColors, lightColors, type ColorToken } from '../tokens';
 
 function luminance(hex: string): number {
   const channels = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255);
@@ -35,5 +35,12 @@ describe.each([
 
   it('onPrimary on primary', () => {
     expect(contrast(colors.onPrimary, colors.primary)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('envelope colors (icons, 3:1)', () => {
+  it.each(Object.entries(accentColors))('%s', (_name, { dark, light }) => {
+    expect(contrast(dark, darkColors.surface)).toBeGreaterThanOrEqual(3);
+    expect(contrast(light, lightColors.surface)).toBeGreaterThanOrEqual(3);
   });
 });

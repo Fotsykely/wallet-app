@@ -4,13 +4,13 @@ import { useDatabaseValue } from '@/db/useDatabaseValue';
 import { formatMoney } from '@/domain/money';
 import { fr } from '@/i18n/fr';
 import { readDiagnostics } from '@/services/diagnostics';
-import { radius, spacing, useTheme, type ColorToken } from '@/ui/theme';
+import { spacing, type ColorToken } from '@/ui/theme';
 
 import { AppText } from './AppText';
+import { Card } from './Card';
 
 /** State of the local data, including the balance invariant: the diagnostic screen to be. */
 export function DatabaseSummary() {
-  const { colors } = useTheme();
   const diagnostics = useDatabaseValue(readDiagnostics);
   const money = (amount: number) => formatMoney(amount, diagnostics.currency);
   const isConsistent = diagnostics.invariantGap === 0;
@@ -30,7 +30,7 @@ export function DatabaseSummary() {
   ];
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <Card>
       <AppText variant="subtitle" accessibilityRole="header">
         {fr.database.title}
       </AppText>
@@ -42,17 +42,11 @@ export function DatabaseSummary() {
           </AppText>
         </View>
       ))}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    gap: spacing.sm,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
   line: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
   value: { fontVariant: ['tabular-nums'] },
 });

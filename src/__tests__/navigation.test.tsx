@@ -5,16 +5,8 @@ import * as seed from '@/db/seed';
 import { fr } from '@/i18n/fr';
 
 // Only the SQLite engine is swapped: the app still runs its own migrations and seed on start.
-jest.mock('@/db/client', () => {
-  const Database = jest.requireActual('better-sqlite3');
-  const { drizzle } = jest.requireActual('drizzle-orm/better-sqlite3');
-  const schema = jest.requireActual('@/db/schema');
-  return { db: drizzle(new Database(':memory:'), { schema }) };
-});
-
-jest.mock('expo-sqlite', () => ({
-  addDatabaseChangeListener: () => ({ remove: () => {} }),
-}));
+jest.mock('@/db/client', () => jest.requireActual('@/test/memoryClient'));
+jest.mock('expo-sqlite', () => jest.requireActual('@/test/memorySqlite'));
 
 async function renderApp() {
   await renderRouter('./app');
@@ -29,7 +21,7 @@ describe('app shell', () => {
     for (const label of Object.values(fr.tabs)) {
       expect(screen.getByRole('tab', { name: label })).toBeTruthy();
     }
-    expect(screen.getByText(fr.home.emptyTitle)).toBeTruthy();
+    expect(screen.getByText(fr.home.availableToSpend)).toBeTruthy();
   });
 
   it('switches tabs', async () => {

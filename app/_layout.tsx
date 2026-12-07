@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 
 import { useDatabaseSetup } from '@/db/useDatabaseSetup';
 import { DatabaseError } from '@/ui/components/DatabaseError';
+import { Snackbar } from '@/ui/components/Snackbar';
 import { fontAssets, useTheme } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -41,7 +42,9 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="transaction/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="transaction/[id]" options={{ presentation: 'modal' }} />
       </Stack>
+      <Snackbar />
       <StatusBar style={isDark ? 'light' : 'dark'} />
     </ThemeProvider>
   );
