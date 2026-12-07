@@ -1,0 +1,42 @@
+# Décisions et précisions
+
+Validées le 7 décembre 2026. Elles priment sur [cahier-des-charges.md](cahier-des-charges.md).
+
+## Questions ouvertes
+
+| Sujet | Décision |
+| --- | --- |
+| Devise | Une seule, choisie au 1er lancement (MGA proposée par défaut, EUR possible). Multi-devises en V3. |
+| Dépassement (R2) | Blocage strict par défaut ; « mode souple » dans Réglages. |
+| Style | Sombre sobre, accent émeraude ; thème clair disponible, l'app suit le téléphone. |
+| Android / iOS | Même code ; testé d'abord sur Android, iOS via EAS ensuite. |
+| Frais mobile money | MVP : dépense normale + catégorie « Frais ». V2 : champ « frais » sur les transferts. |
+
+## Précisions au modèle et aux règles
+
+1. **Soldes initiaux** : le solde initial d'un compte est une entrée dans « À répartir » (calculée,
+   sans ligne de transaction). Sans cela l'invariant est faux dès le premier jour.
+2. **Ajustements** : le montant reste positif, donc le type `adjustment` devient `adjustment_in` /
+   `adjustment_out`. Ils sont imputés à « À répartir » et jamais bloqués par R2.
+3. **Disponible à dépenser** : exclut « À répartir », affiché à part avec un bouton « Répartir ».
+   Dépenser depuis « À répartir » reste possible (R1), proposé en dernier.
+4. **Seuil de 80 %** : dépensé sur la période ÷ (solde au début de la période + répartitions reçues
+   pendant la période).
+5. **Dates** : `occurred_at` en millisecondes UTC, regroupement par jour en heure locale.
+   `due_date` est une date locale `YYYY-MM-DD`.
+6. **Modèles rapides** (MVP) : les 4 combinaisons enveloppe + montant + note les plus fréquentes
+   sur 90 jours. Épinglage manuel en V2.
+7. **Répartition** : toucher une enveloppe ouvre un clavier montant (pas de glisser-déposer), plus
+   le bouton « Remplir selon les montants prévus ».
+8. **Épargne verrouillée** : déverrouillage ponctuel, re-verrouillage après l'opération. Sans
+   biométrie, un PIN est créé à la première enveloppe verrouillée (haché et salé dans SecureStore).
+9. **Saisie** : clavier maison avec touche « 000 » ; reste de l'enveloppe affiché en direct ;
+   retour haptique.
+10. **Bouton « + »** : flottant au-dessus de la barre d'onglets, visible sur tous les onglets.
+11. **Revenus récurrents (V2)** : ajouter un `type` à `planned_expenses` par migration, à ce
+    moment-là.
+
+## Écarts avec la stack recommandée
+
+- **UI** : composants maison seuls, sans Tamagui ni React Native Paper. Le design est simple et une
+  librairie alourdirait l'app sur un Android d'entrée de gamme.
