@@ -36,6 +36,10 @@ export const fr = {
     accounts: 'Comptes',
     envelopes: 'Enveloppes',
     categories: 'Catégories',
+    totalBalance: 'Solde total',
+    consistency: 'Cohérence des soldes',
+    consistent: 'OK',
+    gap: (amount: string) => `Écart de ${amount}`,
     errorTitle: 'Impossible d’ouvrir tes données',
     errorDescription:
       'Ferme l’application puis rouvre-la. Ne la désinstalle pas : tes données sont sur ce téléphone.',

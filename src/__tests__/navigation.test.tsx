@@ -56,6 +56,8 @@ describe('app shell', () => {
 
     expect(await screen.findByText('6')).toBeTruthy();
     expect(screen.getByText(fr.database.envelopes)).toBeTruthy();
+    expect(screen.getByText('0\u00A0Ar', { normalizer: (text) => text })).toBeTruthy();
+    expect(screen.getByText(fr.database.consistent)).toBeTruthy();
   });
 
   it('explains the problem instead of opening when the database cannot be prepared', async () => {

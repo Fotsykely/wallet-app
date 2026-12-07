@@ -1,31 +1,32 @@
-import { isNull } from 'drizzle-orm';
-import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { StyleSheet, View } from 'react-native';
 
-import { db } from '@/db/client';
-import { accounts, categories, envelopes } from '@/db/schema';
+import { useDatabaseValue } from '@/db/useDatabaseValue';
+import { formatMoney } from '@/domain/money';
 import { fr } from '@/i18n/fr';
-import { radius, spacing, useTheme } from '@/ui/theme';
+import { readDiagnostics } from '@/services/diagnostics';
+import { radius, spacing, useTheme, type ColorToken } from '@/ui/theme';
 
 import { AppText } from './AppText';
 
-/** Row counts of the local database: the first building block of the diagnostic screen. */
+/** State of the local data, including the balance invariant: the diagnostic screen to be. */
 export function DatabaseSummary() {
   const { colors } = useTheme();
-  const accountRows = useLiveQuery(
-    db.select({ id: accounts.id }).from(accounts).where(isNull(accounts.deletedAt)),
-  );
-  const envelopeRows = useLiveQuery(
-    db.select({ id: envelopes.id }).from(envelopes).where(isNull(envelopes.deletedAt)),
-  );
-  const categoryRows = useLiveQuery(
-    db.select({ id: categories.id }).from(categories).where(isNull(categories.deletedAt)),
-  );
+  const diagnostics = useDatabaseValue(readDiagnostics);
+  const money = (amount: number) => formatMoney(amount, diagnostics.currency);
+  const isConsistent = diagnostics.invariantGap === 0;
 
-  const lines = [
-    { label: fr.database.accounts, count: accountRows.data.length },
-    { label: fr.database.envelopes, count: envelopeRows.data.length },
-    { label: fr.database.categories, count: categoryRows.data.length },
+  const lines: { label: string; value: string | number; color?: ColorToken }[] = [
+    { label: fr.database.accounts, value: diagnostics.accountCount },
+    { label: fr.database.envelopes, value: diagnostics.envelopeCount },
+    { label: fr.database.categories, value: diagnostics.categoryCount },
+    { label: fr.database.totalBalance, value: money(diagnostics.totalBalance) },
+    {
+      label: fr.database.consistency,
+      value: isConsistent
+        ? fr.database.consistent
+        : fr.database.gap(money(diagnostics.invariantGap)),
+      color: isConsistent ? 'income' : 'expense',
+    },
   ];
 
   return (
@@ -33,10 +34,12 @@ export function DatabaseSummary() {
       <AppText variant="subtitle" accessibilityRole="header">
         {fr.database.title}
       </AppText>
-      {lines.map(({ label, count }) => (
+      {lines.map(({ label, value, color }) => (
         <View key={label} accessible style={styles.line}>
           <AppText color="textMuted">{label}</AppText>
-          <AppText style={styles.count}>{count}</AppText>
+          <AppText color={color} style={styles.value}>
+            {value}
+          </AppText>
         </View>
       ))}
     </View>
@@ -50,6 +53,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  line: { flexDirection: 'row', justifyContent: 'space-between' },
-  count: { fontVariant: ['tabular-nums'] },
+  line: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
+  value: { fontVariant: ['tabular-nums'] },
 });
