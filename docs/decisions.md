@@ -49,6 +49,24 @@ Validées le 7 décembre 2026. Elles priment sur [cahier-des-charges.md](cahier-
 17. **Icônes et couleurs** : la base stocke un nom d'icône Lucide et une clé de couleur
     (`amber`, `sky`…), jamais un code hexadécimal, pour que le thème clair/sombre s'applique.
 
+## Règles métier (étape 3)
+
+18. **Prendre la différence ailleurs (R2)** crée une répartition liée à la dépense
+    (`allocations.transaction_id`). Supprimer, annuler la suppression ou modifier la dépense traite
+    les deux ensemble. Même lien pour les parts automatiques d'un revenu (R5).
+19. **Mode souple** : il ne concerne que les dépenses. On ne peut jamais déplacer entre enveloppes
+    plus que le solde (US08).
+20. **Dépense prévue sans assez d'argent (R6)** : elle est créée et le manque est signalé, sans
+    blocage. L'enveloppe peut alors être négative.
+21. **Modifier une transaction** : les règles ne sont revérifiées que si le montant ou l'enveloppe
+    change. Corriger une note ne doit jamais échouer.
+22. **Répartition automatique (R5)** : règles en pourcentage dans le réglage
+    `income_allocation_rules`, arrondies à l'unité inférieure ; le reste va dans « À répartir ».
+    L'écran pour les définir reste à faire (étape 5).
+23. **Remplir selon les montants prévus** : complète chaque enveloppe jusqu'à son montant mensuel,
+    dans l'ordre de la liste, tant qu'il reste de l'argent. Le faire deux fois n'ajoute rien.
+24. **Supprimer une dépense issue d'une planifiée** ne recrée pas la réservation.
+
 ## Écarts avec la stack recommandée
 
 - **UI** : composants maison seuls, sans Tamagui ni React Native Paper. Le design est simple et une
