@@ -2,8 +2,8 @@
 
 _7 décembre 2026 · Ando_
 
-> Transcription du PDF d'origine. Les précisions et corrections validées sont dans
-> [decisions.md](decisions.md) et **priment** sur ce document.
+> Transcription légèrement condensée du [PDF d'origine](cahier-des-charges.pdf). Les précisions et
+> corrections validées sont dans [decisions.md](decisions.md) et **priment** sur ce document.
 
 ## 1. Contexte, objectifs et périmètre
 
