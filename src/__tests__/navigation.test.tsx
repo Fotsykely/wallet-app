@@ -3,20 +3,18 @@ import { renderRouter, screen } from 'expo-router/testing-library';
 
 import * as seed from '@/db/seed';
 import { fr } from '@/i18n/fr';
+import { openApp } from '@/test/openApp';
 
 // Only the SQLite engine is swapped: the app still runs its own migrations and seed on start.
 jest.mock('@/db/client', () => jest.requireActual('@/test/memoryClient'));
 jest.mock('expo-sqlite', () => jest.requireActual('@/test/memorySqlite'));
 
-async function renderApp() {
-  await renderRouter('./app');
-  // The first frames are empty while the database gets ready.
-  await screen.findByRole('tab', { name: fr.tabs.home });
-}
-
 describe('app shell', () => {
+  // The first screen test also pays for compiling the whole app.
+  jest.setTimeout(30_000);
+
   it('shows the five tabs and starts on the home screen', async () => {
-    await renderApp();
+    await openApp();
 
     for (const label of Object.values(fr.tabs)) {
       expect(screen.getByRole('tab', { name: label })).toBeTruthy();
@@ -25,7 +23,7 @@ describe('app shell', () => {
   });
 
   it('switches tabs', async () => {
-    await renderApp();
+    await openApp();
 
     await fireEvent.press(screen.getByRole('tab', { name: fr.tabs.budget }));
 
@@ -34,7 +32,7 @@ describe('app shell', () => {
   });
 
   it('opens the new transaction screen from the "+" button', async () => {
-    await renderApp();
+    await openApp();
 
     await fireEvent.press(screen.getByRole('button', { name: fr.actions.addTransaction }));
 
@@ -42,7 +40,7 @@ describe('app shell', () => {
   });
 
   it('shows the migrated and seeded database in the settings', async () => {
-    await renderApp();
+    await openApp();
 
     await fireEvent.press(screen.getByRole('tab', { name: fr.tabs.settings }));
 

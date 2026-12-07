@@ -10,6 +10,7 @@ import { Alert } from 'react-native';
 
 import { fr } from '@/i18n/fr';
 import { useSnackbar } from '@/stores/snackbar';
+import { openApp } from '@/test/openApp';
 
 jest.mock('@/db/client', () => jest.requireActual('@/test/memoryClient'));
 jest.mock('expo-sqlite', () => jest.requireActual('@/test/memorySqlite'));
@@ -34,8 +35,7 @@ let seeded: Record<string, string>;
 const money = (amount: string) => new RegExp(`^${amount.replace(/ /g, '\\s')}\\sAr$`);
 
 async function renderApp() {
-  await renderRouter('./app');
-  await screen.findByRole('tab', { name: fr.tabs.home });
+  await openApp();
   seeded ??= SEEDED_IDS();
 }
 
@@ -69,6 +69,12 @@ const fill = async (label: string, value: string) => {
   await fireEvent.changeText(screen.getByLabelText(label), value);
   await settle();
 };
+
+/** Back to a database that has never been welcomed. */
+const forgetOnboarding = () =>
+  sqlite.exec(
+    "DELETE FROM settings WHERE key = 'onboarding_done'; UPDATE accounts SET initial_balance = 0;",
+  );
 
 afterEach(() => {
   seeded ??= SEEDED_IDS();
@@ -663,6 +669,25 @@ describe('my data', () => {
     expect(screen.getByRole('button', { name: groceries('50\\s000') })).toBeTruthy();
   });
 
+  it('US17: starts from a backup on a new phone', async () => {
+    await renderApp();
+    await fundGroceries();
+    await openSettings();
+    await press(fr.data.backup);
+    const [uri] = jest.mocked(Sharing.shareAsync).mock.calls.at(-1)!;
+    const saved = files.get(uri)!;
+    await screen.unmount();
+
+    sqlite.exec('DELETE FROM allocations; DELETE FROM transactions;');
+    forgetOnboarding();
+    pick(saved);
+    await renderRouter('./app');
+    await screen.findByText(fr.welcome.title);
+    await press(fr.welcome.restore);
+
+    expect(screen.getByRole('button', { name: groceries('50\\s000') })).toBeTruthy();
+  });
+
   it('refuses a file that is not a backup', async () => {
     await renderApp();
     await openSettings();
@@ -684,5 +709,24 @@ describe('my data', () => {
     const [uri, options] = jest.mocked(Sharing.shareAsync).mock.calls.at(-1)!;
     expect(options).toMatchObject({ mimeType: 'text/csv' });
     expect(files.get(uri)).toContain('income,100000,Espèces');
+  });
+});
+
+describe('first launch', () => {
+  jest.setTimeout(30_000);
+
+  it('asks what is already there, which then waits to be allocated', async () => {
+    forgetOnboarding();
+    await renderRouter('./app');
+    await screen.findByText(fr.welcome.title);
+
+    await fill(fr.account.types.cash, '40000');
+    await fill(fr.account.types.mobile_money, '15000');
+    await press(fr.welcome.start);
+
+    expect(screen.getByRole('tab', { name: fr.tabs.home })).toBeTruthy();
+    expect(screen.getByText(money('55 000'))).toBeTruthy();
+    forgetOnboarding();
+    sqlite.exec("DELETE FROM accounts WHERE type = 'mobile_money'");
   });
 });

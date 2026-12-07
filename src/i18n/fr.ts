@@ -288,6 +288,16 @@ export const fr = {
     name: 'Nouvelle catégorie',
     remove: (name: string) => `Supprimer ${name}`,
   },
+  welcome: {
+    title: 'Bienvenue dans Wallet',
+    subtitle: 'Ton argent, rangé par enveloppes. Tout reste sur ce téléphone.',
+    currency: 'Ta devise',
+    currencies: { MGA: 'Ariary (Ar)', EUR: 'Euro (€)' },
+    balances: 'Combien as-tu aujourd’hui ?',
+    balancesHint: 'Tu pourras corriger plus tard. Laisse vide si tu n’as rien.',
+    start: 'Commencer',
+    restore: 'J’ai une sauvegarde',
+  },
   data: {
     title: 'Mes données',
     hint: 'La sauvegarde contient tout. Garde-la ailleurs que sur ce téléphone.',

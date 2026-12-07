@@ -8,6 +8,7 @@ import { useDatabaseSetup } from '@/db/useDatabaseSetup';
 import { NotificationSync } from '@/notifications/NotificationSync';
 import { DatabaseError } from '@/ui/components/DatabaseError';
 import { Snackbar } from '@/ui/components/Snackbar';
+import { FirstLaunch } from '@/ui/onboarding/FirstLaunch';
 import { fontAssets, useTheme } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -40,20 +41,22 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={navigationTheme}>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="transaction/new" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="transaction/[id]" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="envelope/new" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="envelope/[id]" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="account/new" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="account/[id]" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="income-rules" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="planned/new" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="planned/[id]" options={{ presentation: 'modal' }} />
-      </Stack>
+      <FirstLaunch>
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="transaction/new" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="transaction/[id]" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="envelope/new" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="envelope/[id]" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="account/new" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="account/[id]" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="income-rules" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="planned/new" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="planned/[id]" options={{ presentation: 'modal' }} />
+        </Stack>
+        <NotificationSync />
+      </FirstLaunch>
       <Snackbar />
-      <NotificationSync />
       <StatusBar style={isDark ? 'light' : 'dark'} />
     </ThemeProvider>
   );
