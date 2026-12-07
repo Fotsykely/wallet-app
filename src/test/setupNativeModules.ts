@@ -5,6 +5,33 @@ jest.mock('@react-native-community/datetimepicker', () => ({
   DateTimePickerAndroid: { open: jest.fn(), dismiss: jest.fn() },
 }));
 
-jest.mock('expo-crypto', () => ({
-  randomUUID: () => jest.requireActual('node:crypto').randomUUID(),
+jest.mock('expo-crypto', () => {
+  const crypto = jest.requireActual('node:crypto');
+  return {
+    randomUUID: () => crypto.randomUUID(),
+    getRandomBytesAsync: async (count: number) => new Uint8Array(crypto.randomBytes(count)),
+    digestStringAsync: async (_algorithm: string, data: string) =>
+      crypto.createHash('sha256').update(data).digest('hex'),
+    CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+  };
+});
+
+// The phone's encrypted storage, as a Map that tests can empty.
+jest.mock('expo-secure-store', () => {
+  const items = new Map<string, string>();
+  return {
+    items,
+    getItemAsync: async (key: string) => items.get(key) ?? null,
+    setItemAsync: async (key: string, value: string) => void items.set(key, value),
+    deleteItemAsync: async (key: string) => void items.delete(key),
+  };
+});
+
+// A phone without fingerprint nor screen lock, unless a test says otherwise.
+jest.mock('expo-local-authentication', () => ({
+  SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 },
+  hasHardwareAsync: jest.fn(async () => false),
+  isEnrolledAsync: jest.fn(async () => false),
+  getEnrolledLevelAsync: jest.fn(async () => 0),
+  authenticateAsync: jest.fn(async () => ({ success: true })),
 }));
