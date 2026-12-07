@@ -62,7 +62,7 @@ Validées le 7 décembre 2026. Elles priment sur [cahier-des-charges.md](cahier-
     change. Corriger une note ne doit jamais échouer.
 22. **Répartition automatique (R5)** : règles en pourcentage dans le réglage
     `income_allocation_rules`, arrondies à l'unité inférieure ; le reste va dans « À répartir ».
-    L'écran pour les définir reste à faire (étape 5).
+    Elles se définissent depuis l'onglet Budget.
 23. **Remplir selon les montants prévus** : complète chaque enveloppe jusqu'à son montant mensuel,
     dans l'ordre de la liste, tant qu'il reste de l'argent. Le faire deux fois n'ajoute rien.
 24. **Supprimer une dépense issue d'une planifiée** ne recrée pas la réservation.
@@ -80,6 +80,30 @@ Validées le 7 décembre 2026. Elles priment sur [cahier-des-charges.md](cahier-
 29. **Répartir** (avancé de l'étape 5, sans lui aucune dépense n'est testable) : depuis le bandeau
     « À répartir » ou en touchant une enveloppe. « Annuler » n'est pas proposé pour une enveloppe
     verrouillée (R3).
+
+## Budget et comptes (étape 5)
+
+30. **Code de l'épargne** : 4 chiffres, demandé seulement sans empreinte ni visage. Seule une
+    empreinte salée (SHA-256) est gardée dans le stockage chiffré du téléphone, jamais dans la base
+    ni dans un export. Cinq erreurs bloquent une minute. C'est un frein contre la tentation et un
+    téléphone prêté, pas un coffre-fort : un code à 4 chiffres reste devinable avec le temps.
+31. **Code oublié** : le verrouillage d'écran du téléphone permet d'en choisir un nouveau. Sans
+    verrouillage d'écran, il faut d'abord en ajouter un.
+32. **Archiver une enveloppe** : son reste retourne dans « À répartir » (son découvert en est
+    payé). Impossible tant qu'une dépense prévue l'utilise, tout comme la verrouiller. Si une
+    vieille dépense est ensuite modifiée ou supprimée, l'argent rendu va dans « À répartir ».
+33. **Archiver un compte** : seulement s'il est vide, et jamais le dernier. S'il retrouve un solde
+    (vieille transaction supprimée), il réapparaît avec la mention « Archivé » et se réactive.
+34. **Solde initial** : saisi à la création du compte seulement. Ensuite, on corrige par
+    « Ajuster le solde », qui laisse une trace dans l'historique.
+35. **Début de mois** : pour les enveloppes sans report, l'app propose (sans jamais le faire seule)
+    de renvoyer vers « À répartir » ce qui restait au début du mois et n'a pas été dépensé depuis.
+    L'argent ajouté depuis reste. La question n'est posée qu'une fois par mois budgétaire.
+36. **Remplir** : un aperçu enveloppe par enveloppe est montré avant de confirmer.
+37. **Noms** : uniques parmi les enveloppes, comptes et catégories actifs, sans tenir compte des
+    majuscules.
+38. **Catégories** : créées et supprimées dans les Réglages. Une catégorie supprimée n'est plus
+    proposée, mais les anciennes transactions gardent son nom.
 
 ## Écarts avec la stack recommandée
 

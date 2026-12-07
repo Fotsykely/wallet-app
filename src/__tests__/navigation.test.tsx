@@ -30,7 +30,7 @@ describe('app shell', () => {
     await fireEvent.press(screen.getByRole('tab', { name: fr.tabs.budget }));
 
     expect(screen).toHavePathname('/budget');
-    expect(screen.getByText(fr.budget.emptyTitle)).toBeTruthy();
+    expect(screen.getByRole('button', { name: fr.budget.newEnvelope })).toBeTruthy();
   });
 
   it('opens the new transaction screen from the "+" button', async () => {

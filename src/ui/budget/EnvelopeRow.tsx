@@ -4,17 +4,15 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { formatMoney } from '@/domain/money';
 import type { Currency } from '@/domain/types';
 import { fr } from '@/i18n/fr';
-import type { HomeOverview } from '@/services/home';
+import type { EnvelopeSummary } from '@/services/budget';
 import { AppText } from '@/ui/components/AppText';
 import { ItemIcon } from '@/ui/components/ItemIcon';
 import { Money } from '@/ui/components/Money';
 import { ProgressBar } from '@/ui/components/ProgressBar';
 import { sizes, spacing, useTheme, type ColorToken } from '@/ui/theme';
 
-type Envelope = HomeOverview['envelopes'][number];
-
 /** Words as well as color: color alone would not be enough. */
-function statusOf(envelope: Envelope, thresholdPercent: number) {
+function statusOf(envelope: EnvelopeSummary, thresholdPercent: number) {
   const { isLocked, remaining, usage } = envelope;
   const status = (label: string, color: ColorToken) => ({ label, color });
 
@@ -26,9 +24,12 @@ function statusOf(envelope: Envelope, thresholdPercent: number) {
 }
 
 type EnvelopeRowProps = {
-  envelope: Envelope;
+  envelope: EnvelopeSummary;
   currency: Currency;
   alertThresholdPercent: number;
+  /** Spending and planned amount, on the budget screen. */
+  showsDetails?: boolean;
+  hint: string;
   onPress: () => void;
 };
 
@@ -36,6 +37,8 @@ export function EnvelopeRow({
   envelope,
   currency,
   alertThresholdPercent,
+  showsDetails = false,
+  hint,
   onPress,
 }: EnvelopeRowProps) {
   const { colors } = useTheme();
@@ -49,7 +52,7 @@ export function EnvelopeRow({
       accessibilityLabel={[name, formatMoney(remaining, currency), status?.label]
         .filter(Boolean)
         .join(', ')}
-      accessibilityHint={fr.home.envelopeHint}
+      accessibilityHint={hint}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <ItemIcon icon={icon} color={color} />
@@ -61,6 +64,16 @@ export function EnvelopeRow({
           <Money variant="subtitle" amount={remaining} currency={currency} />
         </View>
         {!isLocked && <ProgressBar value={usage} color={status?.color ?? 'primary'} />}
+        {showsDetails && !isLocked && (
+          <AppText variant="caption" color="textMuted">
+            {fr.budget.spent(formatMoney(envelope.spent, currency))}
+          </AppText>
+        )}
+        {showsDetails && envelope.monthlyTarget > 0 && (
+          <AppText variant="caption" color="textMuted">
+            {fr.budget.target(formatMoney(envelope.monthlyTarget, currency))}
+          </AppText>
+        )}
         {status && (
           <View style={styles.status}>
             {isLocked && <Lock size={sizes.iconSm} color={colors.locked} />}

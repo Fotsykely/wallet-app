@@ -28,14 +28,15 @@ export type Draft = {
   occurredAt: number | null;
 };
 
-export function newDraft(type: DraftType, options: EntryOptions): Draft {
+export function newDraft(type: DraftType, options: EntryOptions, accountId?: string): Draft {
   const { defaultAccountId, defaultEnvelopeId, accounts } = options;
+  const from = accounts.find((account) => account.id === accountId)?.id ?? defaultAccountId;
   return {
     type,
     amount: '',
     envelopeId: defaultEnvelopeId,
-    accountId: defaultAccountId,
-    toAccountId: accounts.find((account) => account.id !== defaultAccountId)?.id ?? null,
+    accountId: from,
+    toAccountId: accounts.find((account) => account.id !== from)?.id ?? null,
     categoryId: null,
     note: '',
     occurredAt: null,

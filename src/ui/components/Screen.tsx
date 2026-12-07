@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { sizes, spacing, useTheme } from '@/ui/theme';
@@ -13,21 +13,27 @@ export function Screen({ title, children }: ScreenProps) {
   const insets = useSafeAreaInsets();
 
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg }]}
+    <KeyboardAvoidingView
+      behavior="padding"
+      style={[styles.screen, { backgroundColor: colors.background }]}
     >
-      {title && (
-        <AppText variant="headline" accessibilityRole="header">
-          {title}
-        </AppText>
-      )}
-      {children}
-    </ScrollView>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg }]}
+      >
+        {title && (
+          <AppText variant="headline" accessibilityRole="header">
+            {title}
+          </AppText>
+        )}
+        {children}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   content: {
     flexGrow: 1,
     gap: spacing.lg,

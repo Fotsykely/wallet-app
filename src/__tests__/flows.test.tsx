@@ -1,5 +1,8 @@
 import { act, fireEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
+import * as LocalAuthentication from 'expo-local-authentication';
+import * as SecureStore from 'expo-secure-store';
+import { Alert } from 'react-native';
 
 import { fr } from '@/i18n/fr';
 import { useSnackbar } from '@/stores/snackbar';
@@ -8,6 +11,20 @@ jest.mock('@/db/client', () => jest.requireActual('@/test/memoryClient'));
 jest.mock('expo-sqlite', () => jest.requireActual('@/test/memorySqlite'));
 
 const { sqlite } = jest.requireMock('@/db/client');
+const { items: secureItems } = SecureStore as unknown as { items: Map<string, string> };
+/** The data of a first launch, restored after each test. */
+const SEEDED_IDS = () =>
+  Object.fromEntries(
+    ['accounts', 'envelopes', 'categories'].map((table) => [
+      table,
+      sqlite
+        .prepare(`SELECT id FROM ${table}`)
+        .all()
+        .map(({ id }: { id: string }) => `'${id}'`)
+        .join(','),
+    ]),
+  );
+let seeded: Record<string, string>;
 
 /** Amounts use non-breaking spaces: compare them with ordinary ones. */
 const money = (amount: string) => new RegExp(`^${amount.replace(/ /g, '\\s')}\\sAr$`);
@@ -15,6 +32,7 @@ const money = (amount: string) => new RegExp(`^${amount.replace(/ /g, '\\s')}\\s
 async function renderApp() {
   await renderRouter('./app');
   await screen.findByRole('tab', { name: fr.tabs.home });
+  seeded ??= SEEDED_IDS();
 }
 
 /** Lets the screens read the database again. */
@@ -38,14 +56,31 @@ async function fundGroceries() {
   await press(fr.form.save);
   await press(fr.home.allocate);
   await type('5', '0', '000');
-  await press(fr.allocate.confirm);
+  await press(fr.move.allocate);
 }
 
 const groceries = (amount: string) => new RegExp(`^Courses, ${amount}\\sAr`);
 
+const fill = async (label: string, value: string) => {
+  await fireEvent.changeText(screen.getByLabelText(label), value);
+  await settle();
+};
+
 afterEach(() => {
-  sqlite.exec('DELETE FROM allocations; DELETE FROM transactions; DELETE FROM planned_expenses;');
+  seeded ??= SEEDED_IDS();
+  sqlite.exec(`
+    DELETE FROM allocations; DELETE FROM transactions; DELETE FROM planned_expenses;
+    DELETE FROM audit_log;
+    DELETE FROM accounts WHERE id NOT IN (${seeded.accounts});
+    DELETE FROM envelopes WHERE id NOT IN (${seeded.envelopes});
+    DELETE FROM categories WHERE id NOT IN (${seeded.categories});
+    UPDATE envelopes SET archived = 0, monthly_target = 0;
+    UPDATE settings SET value = 'false' WHERE key = 'soft_mode';
+    DELETE FROM settings WHERE key = 'income_allocation_rules';
+  `);
+  secureItems.clear();
   useSnackbar.getState().hide();
+  jest.restoreAllMocks();
 });
 
 describe('daily use', () => {
@@ -189,5 +224,261 @@ describe('daily use', () => {
     await press(fr.settings.laterDay);
 
     expect(screen.getByText('2')).toBeTruthy();
+  });
+});
+
+describe('budget', () => {
+  // These journeys chain many touches.
+  jest.setTimeout(30_000);
+
+  const savings = (amount: string) => new RegExp(`^Épargne, ${amount}\\sAr`);
+
+  async function openBudget() {
+    await press(fr.tabs.budget, 'tab');
+  }
+
+  /** Receives 100 000 Ar, then moves 20 000 into the locked savings, choosing the code. */
+  async function saveMoneyWithCode() {
+    await press(fr.home.addIncome);
+    await type('1', '0', '0', '000');
+    await press(fr.form.save);
+    await openBudget();
+    await press(savings('0'));
+    await press(fr.budget.addMoney);
+    await type('2', '0', '000');
+    await press(fr.move.allocate);
+    // First locked money on a phone without fingerprint: a code is chosen, typed twice.
+    expect(screen.getByText(fr.security.createTitle)).toBeTruthy();
+    await type('4', '8', '2', '1');
+    await type('4', '8', '2', '1');
+  }
+
+  async function takeOutOfSavings() {
+    await press(savings('20\\s000'));
+    await press(fr.budget.moveMoney);
+    await type('5', '000');
+    await press(fr.move.confirm);
+  }
+
+  it('US07: creates an envelope', async () => {
+    await renderApp();
+    await openBudget();
+
+    await press(fr.budget.newEnvelope);
+    await fill(fr.envelope.name, 'Santé');
+    await fill(fr.envelope.monthlyTarget, '30000');
+    await press(fr.icons['heart-pulse'], 'radio');
+    await press(fr.actions.save);
+
+    expect(screen).toHavePathname('/budget');
+    expect(screen.getByRole('button', { name: /^Santé, 0\sAr/ })).toBeTruthy();
+    expect(screen.getByText(/^Prévu : 30\s000\sAr par mois$/)).toBeTruthy();
+  });
+
+  it('refuses a name already taken, and says why', async () => {
+    await renderApp();
+    await openBudget();
+
+    await press(fr.budget.newEnvelope);
+    await fill(fr.envelope.name, 'courses');
+    await press(fr.actions.save);
+
+    expect(screen).toHavePathname('/envelope/new');
+    expect(screen.getByText(fr.errors.duplicate_name)).toBeTruthy();
+  });
+
+  it('US10: keeps savings behind the code', async () => {
+    await renderApp();
+    await saveMoneyWithCode();
+    expect(screen.getByRole('button', { name: savings('20\\s000') })).toBeTruthy();
+    // The money does not come back with a simple "undo".
+    expect(screen.queryByRole('button', { name: fr.actions.undo })).toBeNull();
+
+    await takeOutOfSavings();
+    await type('0', '0', '0', '0');
+    expect(screen.getByText(fr.security.wrong)).toBeTruthy();
+    expect(screen.getByRole('button', { name: savings('20\\s000') })).toBeTruthy();
+
+    await type('4', '8', '2', '1');
+    expect(screen.getByRole('button', { name: savings('15\\s000') })).toBeTruthy();
+  });
+
+  it('US10: uses the fingerprint when the phone has one', async () => {
+    jest.mocked(LocalAuthentication.hasHardwareAsync).mockResolvedValue(true);
+    jest.mocked(LocalAuthentication.isEnrolledAsync).mockResolvedValue(true);
+    const prompt = jest.mocked(LocalAuthentication.authenticateAsync);
+    await renderApp();
+    await press(fr.home.addIncome);
+    await type('1', '0', '0', '000');
+    await press(fr.form.save);
+    await openBudget();
+    await press(savings('0'));
+    await press(fr.budget.addMoney);
+    await type('2', '0', '000');
+    await press(fr.move.allocate);
+    expect(prompt).not.toHaveBeenCalled();
+
+    prompt.mockResolvedValueOnce({ success: false, error: 'user_cancel' });
+    await takeOutOfSavings();
+    expect(screen.getByRole('button', { name: savings('20\\s000') })).toBeTruthy();
+
+    await press(fr.move.confirm);
+    expect(screen.getByRole('button', { name: savings('15\\s000') })).toBeTruthy();
+    jest.mocked(LocalAuthentication.hasHardwareAsync).mockResolvedValue(false);
+    jest.mocked(LocalAuthentication.isEnrolledAsync).mockResolvedValue(false);
+  });
+
+  it('US10: a double tap while the fingerprint is asked moves the money once', async () => {
+    jest.mocked(LocalAuthentication.hasHardwareAsync).mockResolvedValue(true);
+    jest.mocked(LocalAuthentication.isEnrolledAsync).mockResolvedValue(true);
+    let answer = () => {};
+    jest
+      .mocked(LocalAuthentication.authenticateAsync)
+      .mockImplementationOnce(
+        () => new Promise((resolve) => (answer = () => resolve({ success: true }))),
+      );
+    await renderApp();
+    await press(fr.home.addIncome);
+    await type('1', '0', '0', '000');
+    await press(fr.form.save);
+    await openBudget();
+    await press(savings('0'));
+    await press(fr.budget.addMoney);
+    await type('2', '0', '000');
+    await press(fr.move.allocate);
+
+    await takeOutOfSavings();
+    await press(fr.move.confirm);
+    await act(async () => answer());
+    await settle();
+
+    expect(screen.getByRole('button', { name: savings('15\\s000') })).toBeTruthy();
+    jest.mocked(LocalAuthentication.hasHardwareAsync).mockResolvedValue(false);
+    jest.mocked(LocalAuthentication.isEnrolledAsync).mockResolvedValue(false);
+  });
+
+  it('US10: a forgotten code is replaced after the phone is unlocked', async () => {
+    await renderApp();
+    await saveMoneyWithCode();
+    await takeOutOfSavings();
+
+    await press(fr.security.forgot);
+    expect(screen.getByText(fr.security.forgotUnavailable)).toBeTruthy();
+
+    jest.mocked(LocalAuthentication.getEnrolledLevelAsync).mockResolvedValue(1);
+    await press(fr.security.forgot);
+    await type('1', '3', '5', '7');
+    await type('1', '3', '5', '7');
+
+    expect(screen.getByRole('button', { name: savings('15\\s000') })).toBeTruthy();
+    jest.mocked(LocalAuthentication.getEnrolledLevelAsync).mockResolvedValue(0);
+  });
+
+  it('US08: fills the envelopes according to the planned amounts', async () => {
+    await renderApp();
+    sqlite.exec("UPDATE envelopes SET monthly_target = 30000 WHERE name = 'Courses'");
+    await press(fr.home.addIncome);
+    await type('1', '0', '0', '000');
+    await press(fr.form.save);
+    await openBudget();
+
+    await press(fr.budget.fill);
+    await press(/^Répartir 30\s000\sAr$/);
+
+    expect(screen.getByRole('button', { name: groceries('30\\s000') })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: fr.budget.fill })).toBeNull();
+  });
+
+  it('F5: adds an account, then transfers from it', async () => {
+    await renderApp();
+    await openBudget();
+    await press(fr.budget.accounts, 'radio');
+
+    await press(fr.budget.newAccount);
+    await fill(fr.account.name, 'MVola');
+    await press(fr.account.types.mobile_money, 'radio');
+    await fill(fr.account.initialBalance, '40000');
+    await press(fr.actions.save);
+    expect(screen.getByRole('button', { name: /^MVola, 40\s000\sAr/ })).toBeTruthy();
+
+    await press(/^MVola, /);
+    await press(fr.account.transferFrom);
+    await type('1', '5', '000');
+    await press(fr.form.save);
+
+    expect(screen.getByRole('button', { name: /^MVola, 25\s000\sAr/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Espèces, 15\s000\sAr/ })).toBeTruthy();
+  });
+
+  it('F5: adjusts an account to its real balance', async () => {
+    await renderApp();
+    await openBudget();
+    await press(fr.budget.accounts, 'radio');
+
+    await press(/^Espèces, /);
+    await fill(fr.account.actualBalance, '8000');
+    await press(/^Ajuster de \+8\s000\sAr$/);
+
+    expect(screen.getByRole('button', { name: /^Espèces, 8\s000\sAr/ })).toBeTruthy();
+  });
+
+  it('archives an envelope after confirmation', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+      buttons?.at(-1)?.onPress?.();
+    });
+    await renderApp();
+    await fundGroceries();
+    await openBudget();
+
+    await press(groceries('50\\s000'));
+    await press(fr.budget.editEnvelope);
+    await press(fr.actions.archive);
+
+    expect(alert).toHaveBeenCalled();
+    expect(screen).toHavePathname('/budget');
+    expect(screen.queryByRole('button', { name: /^Courses, / })).toBeNull();
+    expect(screen.getAllByText(money('100 000')).length).toBeGreaterThan(0);
+  });
+
+  it('R5: shares an income automatically', async () => {
+    await renderApp();
+    await openBudget();
+    await press(fr.budget.incomeRules);
+    await fill(fr.incomeRules.percentOf('Courses'), '25');
+    await press(fr.actions.save);
+
+    await press(fr.tabs.home, 'tab');
+    await press(fr.home.addIncome);
+    await type('1', '0', '0', '000');
+    await press(fr.form.save);
+
+    expect(screen.getByRole('button', { name: groceries('25\\s000') })).toBeTruthy();
+  });
+
+  it('R2: lets an overspend through in soft mode', async () => {
+    await renderApp();
+    await fundGroceries();
+    await press(fr.tabs.settings, 'tab');
+    await fireEvent(screen.getByLabelText(fr.settings.softMode), 'valueChange', true);
+    await settle();
+
+    await press(fr.actions.addTransaction);
+    await type('6', '0', '000');
+    await press(fr.form.save);
+
+    await press(fr.tabs.home, 'tab');
+    expect(screen.getByRole('button', { name: groceries('-10\\s000') })).toBeTruthy();
+  });
+
+  it('manages categories', async () => {
+    await renderApp();
+    await press(fr.tabs.settings, 'tab');
+
+    await fill(fr.categories.name, 'Restaurant');
+    await press(fr.actions.add);
+    expect(screen.getByText('Restaurant')).toBeTruthy();
+
+    await press(fr.categories.remove('Restaurant'));
+    expect(screen.queryByText('Restaurant')).toBeNull();
   });
 });

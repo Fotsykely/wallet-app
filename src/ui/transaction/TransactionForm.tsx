@@ -39,10 +39,17 @@ type TransactionFormProps = {
   initialType: DraftType;
   /** Set when editing: the type cannot change then. */
   existing?: StoredTransaction;
+  /** Pre-selected account of a new transaction. */
+  initialAccountId?: string;
   onClose: () => void;
 };
 
-export function TransactionForm({ initialType, existing, onClose }: TransactionFormProps) {
+export function TransactionForm({
+  initialType,
+  existing,
+  initialAccountId,
+  onClose,
+}: TransactionFormProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const isKeyboardVisible = useKeyboardVisible();
@@ -52,7 +59,9 @@ export function TransactionForm({ initialType, existing, onClose }: TransactionF
   const { currency, accounts, envelopes } = options;
 
   const [draft, setDraft] = useState(() =>
-    existing ? draftFrom(existing, initialType, options) : newDraft(initialType, options),
+    existing
+      ? draftFrom(existing, initialType, options)
+      : newDraft(initialType, options, initialAccountId),
   );
   // Listed first, so the pre-filled envelope is always visible.
   const [firstEnvelopeId] = useState(draft.envelopeId);
@@ -102,11 +111,13 @@ export function TransactionForm({ initialType, existing, onClose }: TransactionF
   const hint =
     draft.type === 'income'
       ? fr.form.incomeHint
-      : draft.type === 'expense' && envelope
-        ? missing > 0
-          ? fr.form.missing(envelope.name, money(missing))
-          : fr.form.remaining(envelope.name, money(available - amount))
-        : '';
+      : draft.type !== 'expense'
+        ? ''
+        : !envelope
+          ? fr.form.unavailableEnvelope
+          : missing > 0
+            ? fr.form.missing(envelope.name, money(missing))
+            : fr.form.remaining(envelope.name, money(available - amount));
 
   const orderedEnvelopes = [...envelopes].sort(
     (a, b) => Number(b.id === firstEnvelopeId) - Number(a.id === firstEnvelopeId),
