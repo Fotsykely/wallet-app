@@ -39,9 +39,8 @@ export function getEnvelopeSummaries(
 }
 
 /** Where every envelope stands today, and what the screens can offer to do about it. */
-export function getBudgetOverview(db: AppDatabase, today: LocalDate) {
+export function getBudgetOverview(db: AppDatabase, today: LocalDate, balances = getBalances(db)) {
   const settings = readSettings(db);
-  const balances = getBalances(db);
 
   return {
     currency: settings.currency,
@@ -49,8 +48,8 @@ export function getBudgetOverview(db: AppDatabase, today: LocalDate) {
     availableToSpend: balances.availableToSpend,
     unallocated: balances.unallocated,
     envelopes: getEnvelopeSummaries(db, today, balances),
-    fill: previewMonthlyFill(db, startOfLocalDay(today)),
-    rollover: getRolloverProposal(db, today),
+    fill: previewMonthlyFill(db, startOfLocalDay(today), balances),
+    rollover: getRolloverProposal(db, today, balances),
   };
 }
 

@@ -3,6 +3,7 @@ import { listActiveEnvelopes } from '@/db/repositories/references';
 import { readSettings } from '@/db/repositories/settings';
 import { readSpentByEnvelope } from '@/db/repositories/transactions';
 import type { AppDatabase } from '@/db/types';
+import type { Balances } from '@/domain/balances';
 import { UNALLOCATED_ENVELOPE_ID } from '@/domain/constants';
 import { periodBounds, periodContaining, type LocalDate } from '@/domain/periods';
 import { rolloverAmount } from '@/domain/rules';
@@ -16,10 +17,15 @@ import { writeSetting } from './settings';
  * At the start of a budget month, the leftovers of envelopes that do not carry over. Null once
  * the month has been dealt with, or when there is nothing to give back.
  */
-export function getRolloverProposal(db: AppDatabase, today: LocalDate) {
+export function getRolloverProposal(db: AppDatabase, today: LocalDate, known?: Balances) {
   const settings = readSettings(db);
   const monthStart = periodContaining('month', today, settings).start;
   if (settings.lastRolloverMonth === monthStart) return null;
+
+  const candidates = listActiveEnvelopes(db).filter(
+    (envelope) => !envelope.isSystem && !envelope.isLocked && !envelope.rollover,
+  );
+  if (candidates.length === 0) return null;
 
   const since = {
     from: periodBounds({ kind: 'day', start: monthStart, end: monthStart }).from,
@@ -27,10 +33,9 @@ export function getRolloverProposal(db: AppDatabase, today: LocalDate) {
   };
   const allocated = readNetAllocations(db, since);
   const spent = readSpentByEnvelope(db, since);
-  const balances = getBalances(db).envelopes;
+  const balances = (known ?? getBalances(db)).envelopes;
 
-  const items = listActiveEnvelopes(db)
-    .filter((envelope) => !envelope.isSystem && !envelope.isLocked && !envelope.rollover)
+  const items = candidates
     .map(({ id, name }) => ({
       id,
       name,

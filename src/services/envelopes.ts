@@ -5,6 +5,7 @@ import { isActiveEnvelope } from '@/db/repositories/references';
 import { readSettings } from '@/db/repositories/settings';
 import { envelopes, plannedExpenses } from '@/db/schema';
 import type { AppDatabase } from '@/db/types';
+import type { Balances } from '@/domain/balances';
 import { UNALLOCATED_ENVELOPE_ID } from '@/domain/constants';
 import { periodBounds, periodContaining, toLocalDate } from '@/domain/periods';
 import { assertAmount, cleanName, planMonthlyFill, RuleError, shortfallFor } from '@/domain/rules';
@@ -194,7 +195,7 @@ export function moveMoney(context: ServiceContext, input: MoveMoneyInput): void 
 }
 
 /** What "fill according to the planned amounts" would do now, without doing it. */
-export function previewMonthlyFill(db: AppDatabase, now: number) {
+export function previewMonthlyFill(db: AppDatabase, now: number, balances?: Balances) {
   const month = periodContaining('month', toLocalDate(now), readSettings(db));
   const allocated = readNetAllocations(db, periodBounds(month));
 
@@ -207,7 +208,9 @@ export function previewMonthlyFill(db: AppDatabase, now: number) {
     .map((envelope) => ({ ...envelope, allocatedThisPeriod: allocated.get(envelope.id) ?? 0 }));
 
   const names = new Map(candidates.map(({ id, name }) => [id, name]));
-  return planMonthlyFill(getBalances(db).unallocated, candidates).map((share) => ({
+  if (candidates.length === 0) return [];
+  const { unallocated } = balances ?? getBalances(db);
+  return planMonthlyFill(unallocated, candidates).map((share) => ({
     ...share,
     name: names.get(share.envelopeId)!,
   }));

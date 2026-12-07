@@ -16,16 +16,18 @@ export function getHomeOverview(db: AppDatabase, today: LocalDate, monthOffset: 
   const month = shiftPeriod(periodContaining('month', today, settings), monthOffset, settings);
 
   const planned = readPendingPlanned(db);
+  // Computed once: adding up years of history is the costly part.
+  const balances = getBalances(db);
 
   return {
-    ...getBudgetOverview(db, today),
+    ...getBudgetOverview(db, today, balances),
     month,
     ...readTotals(db, periodBounds(month)),
     /** To confirm today (or late), and the one coming after. */
     duePlanned: planned.filter((item) => item.dueDate <= today),
     nextPlanned: planned.find((item) => item.dueDate > today),
     /** Nothing recorded yet: the screen explains how to start. */
-    isNewUser: getBalances(db).total === 0 && readTransactions(db, {}, 1).length === 0,
+    isNewUser: balances.total === 0 && readTransactions(db, {}, 1).length === 0,
   };
 }
 
