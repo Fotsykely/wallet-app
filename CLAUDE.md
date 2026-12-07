@@ -28,6 +28,7 @@ App mobile personnelle de budget par enveloppes. Hors ligne d'abord, un seul uti
   - `services/` : les actions. **Toute écriture passe par là** ; un refus lève `RuleError`.
   - `db/` : schéma, migrations, lectures.
   - `security/` : code de l'épargne et empreinte (R3).
+  - `notifications/` : rappels et alertes locales. `io/` : fichiers (sauvegarde, CSV).
   - `ui/` : composants et thème. `i18n/` : textes. `test/` : outils de test.
   - `stores/` : état d'interface seulement (Zustand) ; les données viennent de la base.
 
@@ -39,6 +40,7 @@ npm run check             # typecheck + lint + tests
 npm test -- --coverage
 npm run format
 npm run db:generate       # après toute modification de src/db/schema.ts
+npm run build:apk         # APK Android via EAS (compte expo.dev, voir README)
 npx expo install <pkg>    # toujours, à la place de npm install
 ```
 

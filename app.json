@@ -8,7 +8,17 @@
     "scheme": "walletapp",
     "userInterfaceStyle": "automatic",
     "platforms": ["android", "ios"],
+    "ios": {
+      "bundleIdentifier": "mg.wallet.budget"
+    },
     "android": {
+      "package": "mg.wallet.budget",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#0F172A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

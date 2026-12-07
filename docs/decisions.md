@@ -133,8 +133,22 @@ Validées le 7 décembre 2026. Elles priment sur [cahier-des-charges.md](cahier-
     pas où va l'argent). Avec la virgule comme séparateur, un Excel réglé en français peut demander
     de passer par « Données → À partir d'un fichier texte/CSV ».
 
+## Finition (étape 9)
+
+47. **Premier lancement** : devise et argent déjà disponible, ou restauration d'une sauvegarde.
+    Avec des transactions ou un solde initial, cet écran n'apparaît pas.
+48. **Ordre des enveloppes** : il se change depuis la fiche d'une enveloppe ; « Remplir » le suit.
+49. **Rien ne sort tout seul** : la sauvegarde automatique d'Android vers Google Drive est
+    désactivée, et les autorisations de stockage et d'affichage par-dessus les autres apps sont
+    retirées. En contrepartie, désinstaller l'app efface tout : garder une sauvegarde ailleurs.
+50. **Performances**, mesurées sur l'ordinateur et pas encore sur un téléphone : avec 10 000
+    transactions, l'accueil se calcule en 12 ms et une dépense s'enregistre en 10 ms ; avec 50 000,
+    en 46 ms et 44 ms. Si un téléphone modeste ralentit, des index supplémentaires (nouvelle
+    migration) accélèrent l'enregistrement, au prix d'un historique un peu plus lent.
+
 ## Écarts avec la stack recommandée
 
 - **CSV** : l'export tient en quelques lignes ; Papa Parse viendra avec l'import CSV (V2).
+
 - **UI** : composants maison seuls, sans Tamagui ni React Native Paper. Le design est simple et une
   librairie alourdirait l'app sur un Android d'entrée de gamme.
