@@ -22,7 +22,10 @@ export type RuleViolation =
   | { code: 'account_not_empty' }
   | { code: 'last_account' }
   | { code: 'invalid_percent' }
-  | { code: 'past_date' };
+  | { code: 'past_date' }
+  | { code: 'invalid_backup' }
+  | { code: 'newer_backup' }
+  | { code: 'currency_mismatch' };
 
 /** A business rule refused the operation. Nothing was written. */
 export class RuleError extends Error {

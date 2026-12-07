@@ -122,7 +122,19 @@ Validées le 7 décembre 2026. Elles priment sur [cahier-des-charges.md](cahier-
 43. **Rappels** : la veille et le jour même, à l'heure choisie (9 h par défaut). Sans alarme exacte
     (autorisation spéciale sur Android), le téléphone peut les livrer avec un peu de retard.
 
+## Sauvegarde et export (étape 8)
+
+44. **Sauvegarde JSON** : toutes les tables, sans les lignes supprimées (sauf celles qu'une autre
+    ligne utilise encore), sans les réglages de notification ni le code de l'épargne.
+45. **Restaurer** : « Fusionner » garde la version la plus récente de chaque ligne et refuse une
+    autre devise. « Tout remplacer » reprend le fichier, devise comprise, et supprime (logiquement)
+    ce qu'il ne contient pas. Un fichier incomplet ou plus récent que l'app ne change rien.
+46. **CSV** : les colonnes du cahier des charges, plus `to_account` (sans elle, un transfert ne dit
+    pas où va l'argent). Avec la virgule comme séparateur, un Excel réglé en français peut demander
+    de passer par « Données → À partir d'un fichier texte/CSV ».
+
 ## Écarts avec la stack recommandée
 
+- **CSV** : l'export tient en quelques lignes ; Papa Parse viendra avec l'import CSV (V2).
 - **UI** : composants maison seuls, sans Tamagui ni React Native Paper. Le design est simple et une
   librairie alourdirait l'app sur un Android d'entrée de gamme.

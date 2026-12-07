@@ -48,3 +48,26 @@ jest.mock('expo-notifications', () => ({
   cancelAllScheduledNotificationsAsync: jest.fn(async () => {}),
   useLastNotificationResponse: () => null,
 }));
+
+// Files written and shared, and the one the user would pick.
+jest.mock('expo-file-system', () => {
+  const files = new Map<string, string>();
+  class File {
+    uri: string;
+    constructor(...parts: string[]) {
+      this.uri = parts.join('/');
+    }
+    create() {}
+    write(content: string) {
+      files.set(this.uri, content);
+    }
+    async text() {
+      return files.get(this.uri) ?? '';
+    }
+  }
+  return { File, Paths: { cache: 'cache' }, files };
+});
+jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => {}) }));
+jest.mock('expo-document-picker', () => ({
+  getDocumentAsync: jest.fn(async () => ({ canceled: true, assets: null })),
+}));

@@ -1,8 +1,11 @@
 import { act, fireEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
+import * as DocumentPicker from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
+import * as Sharing from 'expo-sharing';
 import { Alert } from 'react-native';
 
 import { fr } from '@/i18n/fr';
@@ -617,5 +620,69 @@ describe('notifications', () => {
 
     expect(alert).toHaveBeenCalledTimes(1);
     expect(schedule).not.toHaveBeenCalled();
+  });
+});
+
+describe('my data', () => {
+  jest.setTimeout(30_000);
+
+  const { files } = FileSystem as unknown as { files: Map<string, string> };
+
+  async function openSettings() {
+    await press(fr.tabs.settings, 'tab');
+  }
+
+  /** The user picks a file with this content. */
+  function pick(content: string) {
+    files.set('picked.json', content);
+    jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: 'picked.json', name: 'picked.json', lastModified: 0 }],
+    });
+  }
+
+  it('US16/US17: saves everything, then restores it after a loss', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+      buttons?.at(-1)?.onPress?.();
+    });
+    await renderApp();
+    await fundGroceries();
+    await openSettings();
+    await press(fr.data.backup);
+    const [uri] = jest.mocked(Sharing.shareAsync).mock.calls.at(-1)!;
+    const saved = files.get(uri)!;
+    expect(JSON.parse(saved).transactions).toHaveLength(1);
+
+    sqlite.exec('DELETE FROM allocations; DELETE FROM transactions;');
+    pick(saved);
+    await press(fr.data.restore);
+    expect(screen.getByText(/1 transactions, 5 enveloppes/)).toBeTruthy();
+    await press(fr.data.replace);
+
+    await press(fr.tabs.home, 'tab');
+    expect(screen.getByRole('button', { name: groceries('50\\s000') })).toBeTruthy();
+  });
+
+  it('refuses a file that is not a backup', async () => {
+    await renderApp();
+    await openSettings();
+    pick('{"hello": "world"}');
+
+    await press(fr.data.restore);
+
+    expect(screen.getByText(fr.errors.invalid_backup)).toBeTruthy();
+  });
+
+  it('US16: exports a spreadsheet of the transactions', async () => {
+    await renderApp();
+    await fundGroceries();
+    await openSettings();
+
+    await press(fr.data.csv);
+    await press(fr.data.export(1));
+
+    const [uri, options] = jest.mocked(Sharing.shareAsync).mock.calls.at(-1)!;
+    expect(options).toMatchObject({ mimeType: 'text/csv' });
+    expect(files.get(uri)).toContain('income,100000,Espèces');
   });
 });
