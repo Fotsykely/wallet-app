@@ -20,7 +20,7 @@ import {
   TRANSACTION_TYPES,
 } from '../domain/types';
 
-/** Columns shared by every table, required by the future synchronisation. Times are epoch ms. */
+/** Columns shared by every table, required by the future synchronization. Times are epoch ms. */
 const commonColumns = () => ({
   id: text('id').primaryKey(),
   createdAt: integer('created_at')
@@ -184,6 +184,11 @@ export const allocations = sqliteTable(
     amount: integer('amount').notNull(),
     occurredAt: integer('occurred_at').notNull(),
     note: text('note').notNull().default(''),
+    /**
+     * Set when a transaction caused the allocation (share of an income, cover of an expense):
+     * both are then deleted and restored together.
+     */
+    transactionId: text('transaction_id').references(() => transactions.id),
   },
   (table) => [
     check('allocations_valid_amount', sql`typeof(amount) = 'integer' AND amount > 0`),
@@ -191,6 +196,7 @@ export const allocations = sqliteTable(
     index('allocations_from_idx').on(table.fromEnvelopeId, table.deletedAt),
     index('allocations_to_idx').on(table.toEnvelopeId, table.deletedAt),
     index('allocations_occurred_at_idx').on(table.occurredAt),
+    index('allocations_transaction_idx').on(table.transactionId),
   ],
 );
 

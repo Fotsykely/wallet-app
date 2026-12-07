@@ -35,7 +35,7 @@ const expense = (accountId: string) => ({
 });
 
 describe('database schema', () => {
-  it('creates the nine tables, each with the synchronisation columns', () => {
+  it('creates the nine tables, each with the synchronization columns', () => {
     const { sqlite } = setup();
 
     const names = sqlite
