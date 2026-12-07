@@ -12,6 +12,7 @@ import {
   splitIncome,
 } from '@/domain/rules';
 
+import { settleArchivedEnvelopes } from './archived';
 import { getBalances, getEnvelopeStates } from './balances';
 import { atomically, type ServiceContext } from './context';
 import { insertAllocation, requireAccount, requireEnvelope, requireTransaction } from './records';
@@ -225,11 +226,13 @@ export function updateExpense(context: ServiceContext, id: string, input: Expens
 
     // Take the old expense (and its cover) out of the balances before checking the new one.
     softDelete(tx, id);
-    return writeExpense(tx, id, {
+    const saved = writeExpense(tx, id, {
       plannedId: current.plannedId ?? undefined,
       ...input,
       occurredAt,
     });
+    settleArchivedEnvelopes(tx);
+    return saved;
   });
 }
 
@@ -269,12 +272,14 @@ export function deleteTransaction(context: ServiceContext, id: string): void {
   atomically(context, (tx) => {
     requireTransaction(tx.db, id);
     softDelete(tx, id);
+    settleArchivedEnvelopes(tx);
   });
 }
 
 /** Undoes a deletion, along with the allocations deleted at the same time. */
 export function restoreTransaction(context: ServiceContext, id: string): void {
-  atomically(context, ({ db, now }) => {
+  atomically(context, (tx) => {
+    const { db, now } = tx;
     const row = db.select().from(transactions).where(eq(transactions.id, id)).get();
     if (!row || row.deletedAt === null) throw new RuleError({ code: 'unknown_record', id });
 
@@ -284,5 +289,6 @@ export function restoreTransaction(context: ServiceContext, id: string): void {
       .where(and(eq(allocations.transactionId, id), eq(allocations.deletedAt, row.deletedAt)))
       .run();
     db.update(transactions).set(restoration).where(eq(transactions.id, id)).run();
+    settleArchivedEnvelopes(tx);
   });
 }

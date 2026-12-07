@@ -57,6 +57,9 @@ export function createTestContext(startAt = Date.parse('2026-12-07T09:00:00Z')) 
     sqlite,
     ids,
     balances: () => getBalances(db),
+    travelTo(timestamp: number) {
+      time = timestamp;
+    },
     /** Receives money and allocates it to an envelope. */
     fund(envelopeId: string, amount: number) {
       addIncome(context, { amount, accountId: ids.cash });

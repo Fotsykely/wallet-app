@@ -13,6 +13,7 @@ describe('readSettings', () => {
       alertThresholdPercent: 80,
       softMode: false,
       incomeRules: [],
+      lastRolloverMonth: '',
     });
   });
 

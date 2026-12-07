@@ -13,6 +13,8 @@ export type AppSettings = CalendarSettings & {
   /** R2 only warns instead of blocking. */
   softMode: boolean;
   incomeRules: IncomeRule[];
+  /** Start of the last budget month whose leftovers were dealt with. */
+  lastRolloverMonth: string;
 };
 
 /** Missing or unreadable values (an old or edited backup) fall back to the defaults. */
@@ -38,5 +40,6 @@ export function readSettings(db: AppDatabase): AppSettings {
     alertThresholdPercent: integer('alert_threshold_percent', 1, 100, 80),
     softMode: values.get('soft_mode') === 'true',
     incomeRules: parseIncomeRules(values.get('income_allocation_rules') ?? '[]'),
+    lastRolloverMonth: values.get('last_rollover_month') ?? '',
   };
 }

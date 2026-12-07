@@ -14,7 +14,14 @@ export type RuleViolation =
   | { code: 'same_envelope' }
   | { code: 'same_account' }
   | { code: 'not_pending'; id: string }
-  | { code: 'unknown_record'; id: string };
+  | { code: 'unknown_record'; id: string }
+  | { code: 'missing_name' }
+  | { code: 'duplicate_name' }
+  | { code: 'system_envelope' }
+  | { code: 'has_planned' }
+  | { code: 'account_not_empty' }
+  | { code: 'last_account' }
+  | { code: 'invalid_percent' };
 
 /** A business rule refused the operation. Nothing was written. */
 export class RuleError extends Error {
@@ -26,6 +33,18 @@ export class RuleError extends Error {
 
 export function assertAmount(amount: number): void {
   if (!isValidAmount(amount)) throw new RuleError({ code: 'invalid_amount' });
+}
+
+/** A name must say something and tell items apart. Returns it trimmed. */
+export function cleanName(name: string, takenNames: string[]): string {
+  const cleaned = name.trim();
+  if (!cleaned) throw new RuleError({ code: 'missing_name' });
+
+  const key = cleaned.toLocaleLowerCase('fr');
+  if (takenNames.some((taken) => taken.toLocaleLowerCase('fr') === key)) {
+    throw new RuleError({ code: 'duplicate_name' });
+  }
+  return cleaned;
 }
 
 /** R2: the money missing to pay `amount` from an envelope holding `balance`. */
@@ -63,6 +82,14 @@ function isIncomeRule(value: unknown): value is IncomeRule {
   return (
     typeof envelopeId === 'string' && Number.isInteger(percent) && percent! >= 1 && percent! <= 100
   );
+}
+
+/** R5: whole percentages, which together never promise more than the income. */
+export function assertIncomeRules(rules: IncomeRule[]): void {
+  const total = rules.reduce((sum, rule) => sum + rule.percent, 0);
+  if (!rules.every(isIncomeRule) || total > 100) {
+    throw new RuleError({ code: 'invalid_percent' });
+  }
 }
 
 /** Reads stored rules, ignoring anything malformed. */
@@ -107,4 +134,17 @@ export function planMonthlyFill(available: number, candidates: FillCandidate[]):
     remaining -= share;
   }
   return shares;
+}
+
+/**
+ * What an envelope that does not carry over should give back: the money it had when the month
+ * started, as far as it is still there. Money added since then stays.
+ */
+export function rolloverAmount(
+  balance: number,
+  allocatedSince: number,
+  spentSince: number,
+): number {
+  const atStart = balance - allocatedSince + spentSince;
+  return Math.max(0, Math.min(atStart, balance));
 }

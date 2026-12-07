@@ -36,7 +36,11 @@ export function getEntryOptions(db: AppDatabase, now: number) {
     categories: listCategories(db),
     defaultEnvelopeId: lastOr(last?.envelopeId, envelopes),
     defaultAccountId: lastOr(last?.accountId, accounts),
-    templates: readFrequentExpenses(db, now - TEMPLATE_WINDOW_DAYS * 86_400_000, TEMPLATE_COUNT),
+    templates: readFrequentExpenses(
+      db,
+      now - TEMPLATE_WINDOW_DAYS * 86_400_000,
+      TEMPLATE_COUNT,
+    ).map((template) => ({ ...template, accountId: lastOr(template.accountId, accounts) })),
   };
 }
 

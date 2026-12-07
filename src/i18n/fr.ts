@@ -143,6 +143,13 @@ export const fr = {
     same_account: 'Choisis deux comptes différents.',
     not_pending: 'Cette dépense n’est plus en attente.',
     unknown_record: 'Élément introuvable.',
+    missing_name: 'Donne un nom.',
+    duplicate_name: 'Ce nom existe déjà.',
+    system_envelope: '« À répartir » fait partie de l’application.',
+    has_planned: 'Des dépenses prévues utilisent cette enveloppe. Annule-les d’abord.',
+    account_not_empty: 'Ce compte n’est pas vide. Transfère d’abord son solde.',
+    last_account: 'Il faut garder au moins un compte.',
+    invalid_percent: 'Des pourcentages entiers, de 100 % au maximum au total.',
     unexpected: 'Impossible d’enregistrer. Rien n’a été modifié.',
   },
   history: {
