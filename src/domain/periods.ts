@@ -6,6 +6,11 @@ export type PeriodKind = 'day' | 'week' | 'month' | 'custom';
 /** `start` and `end` are both included. */
 export type Period = { kind: PeriodKind; start: LocalDate; end: LocalDate };
 
+/** What the user picked. The exact days depend on the calendar settings. */
+export type PeriodSelection =
+  | { kind: 'day' | 'week' | 'month'; anchor: LocalDate }
+  | { kind: 'custom'; start: LocalDate; end: LocalDate };
+
 export type CalendarSettings = {
   /** 1 = Monday … 7 = Sunday. */
   weekStartDay: number;
@@ -103,4 +108,20 @@ export function shiftPeriod(period: Period, offset: number, settings: CalendarSe
 /** Timestamps covering the period: `from` included, `to` excluded. */
 export function periodBounds(period: Period): { from: number; to: number } {
   return { from: startOfLocalDay(period.start), to: startOfLocalDay(addDays(period.end, 1)) };
+}
+
+export function resolvePeriod(selection: PeriodSelection, settings: CalendarSettings): Period {
+  return selection.kind === 'custom'
+    ? customPeriod(selection.start, selection.end)
+    : periodContaining(selection.kind, selection.anchor, settings);
+}
+
+/** Moves the selection to the previous or next period. */
+export function stepSelection(
+  selection: PeriodSelection,
+  offset: number,
+  settings: CalendarSettings,
+): PeriodSelection {
+  const { kind, start, end } = shiftPeriod(resolvePeriod(selection, settings), offset, settings);
+  return kind === 'custom' ? { kind, start, end } : { kind, anchor: start };
 }

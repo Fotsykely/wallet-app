@@ -20,6 +20,8 @@ export function isValidAmount(amount: number): boolean {
   return Number.isSafeInteger(amount) && amount > 0;
 }
 
+const groupThousands = (digits: string) => digits.replace(/\B(?=(\d{3})+$)/g, NBSP);
+
 function splitAmount(minor: number, decimals: number) {
   const digits = String(Math.abs(minor)).padStart(decimals + 1, '0');
   const cut = digits.length - decimals;
@@ -30,8 +32,14 @@ function splitAmount(minor: number, decimals: number) {
 export function formatMoney(minor: number, currency: Currency): string {
   const { decimals, symbol } = CURRENCY_FORMATS[currency];
   const { sign, whole, fraction } = splitAmount(minor, decimals);
-  const grouped = whole.replace(/\B(?=(\d{3})+$)/g, NBSP);
-  return `${sign}${grouped}${fraction && `,${fraction}`}${NBSP}${symbol}`;
+  return `${sign}${groupThousands(whole)}${fraction && `,${fraction}`}${NBSP}${symbol}`;
+}
+
+/** An amount being typed, shown as is: `12,5` stays `12,5 €`, not `12,50 €`. */
+export function formatAmountInput(input: string, currency: Currency): string {
+  const [whole, fraction] = input.split(',');
+  const decimals = fraction === undefined ? '' : `,${fraction}`;
+  return `${groupThousands(whole || '0')}${decimals}${NBSP}${CURRENCY_FORMATS[currency].symbol}`;
 }
 
 /** For exchange files: `15000`, `12.50`. */

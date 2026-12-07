@@ -33,6 +33,12 @@ export type Balances = {
   invariantGap: number;
 };
 
+/** Share of an envelope used up by the spending of a period, from 0 to 1. */
+export function envelopeUsage(spent: number, remaining: number): number {
+  if (remaining < 0) return 1;
+  return spent === 0 ? 0 : spent / (spent + remaining);
+}
+
 const movement = (totals: MovementTotals) =>
   totals.income + totals.adjustmentIn - totals.expense - totals.adjustmentOut;
 
