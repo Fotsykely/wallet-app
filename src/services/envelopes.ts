@@ -21,6 +21,8 @@ export type EnvelopeInput = {
   monthlyTarget: number;
   isLocked: boolean;
   rollover: boolean;
+  /** Warn when it is nearly empty. */
+  notifyThreshold?: boolean;
 };
 
 type Confirmation = {

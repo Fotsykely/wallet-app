@@ -14,6 +14,14 @@ describe('readSettings', () => {
       softMode: false,
       incomeRules: [],
       lastRolloverMonth: '',
+      notifications: {
+        enabled: false,
+        envelopes: true,
+        unallocated: true,
+        planned: true,
+        reminderMinutes: 540,
+        offered: false,
+      },
     });
   });
 

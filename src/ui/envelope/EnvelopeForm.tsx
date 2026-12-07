@@ -41,6 +41,7 @@ export function EnvelopeForm({ envelope, onClose }: EnvelopeFormProps) {
   );
   const [isLocked, setLocked] = useState(envelope?.isLocked ?? false);
   const [rollover, setRollover] = useState(envelope?.rollover ?? true);
+  const [notifyThreshold, setNotify] = useState(envelope?.notifyThreshold ?? true);
   const [error, setError] = useState<string | null>(null);
 
   const refuse = (message: string) => {
@@ -51,7 +52,7 @@ export function EnvelopeForm({ envelope, onClose }: EnvelopeFormProps) {
   const save = async () => {
     const monthlyTarget = target.trim() === '' ? 0 : parseAmount(target, currency);
     if (monthlyTarget === null) return refuse(fr.errors.invalid_amount);
-    const input = { name, icon, color, monthlyTarget, isLocked, rollover };
+    const input = { name, icon, color, monthlyTarget, isLocked, rollover, notifyThreshold };
 
     const wasLocked = envelope?.isLocked ?? false;
     if (isLocked && !wasLocked && !(await ensureProtection())) return;
@@ -140,6 +141,14 @@ export function EnvelopeForm({ envelope, onClose }: EnvelopeFormProps) {
         value={rollover}
         onChange={setRollover}
       />
+      {!isLocked && (
+        <SwitchRow
+          label={fr.envelope.notify}
+          hint={fr.envelope.notifyHint}
+          value={notifyThreshold}
+          onChange={setNotify}
+        />
+      )}
       {envelope && <UnlockJournal envelopeId={envelope.id} currency={currency} />}
       {envelope && (
         <Button

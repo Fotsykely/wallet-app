@@ -6,6 +6,7 @@ import { currencyDecimals, formatMoney, parseAmount } from '@/domain/money';
 import { addDays, startOfLocalDay, toLocalDate } from '@/domain/periods';
 import { shortfallFor } from '@/domain/rules';
 import { fr } from '@/i18n/fr';
+import { offerReminders } from '@/notifications/offer';
 import { appContext } from '@/services/appContext';
 import { getEntryOptions } from '@/services/entry';
 import { createPlannedExpense } from '@/services/planned';
@@ -52,6 +53,7 @@ export function PlannedForm({ onClose }: PlannedFormProps) {
     haptic('success');
     useSnackbar.getState().show({ message: fr.planned.saved });
     onClose();
+    offerReminders();
   };
 
   const quickDates = [

@@ -35,3 +35,16 @@ jest.mock('expo-local-authentication', () => ({
   getEnrolledLevelAsync: jest.fn(async () => 0),
   authenticateAsync: jest.fn(async () => ({ success: true })),
 }));
+
+// Nothing is shown in tests: the calls are what gets checked.
+jest.mock('expo-notifications', () => ({
+  SchedulableTriggerInputTypes: { DATE: 'date' },
+  AndroidImportance: { DEFAULT: 5 },
+  setNotificationHandler: jest.fn(),
+  setNotificationChannelAsync: jest.fn(async () => null),
+  getPermissionsAsync: jest.fn(async () => ({ granted: false })),
+  requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  scheduleNotificationAsync: jest.fn(async () => 'notification-id'),
+  cancelAllScheduledNotificationsAsync: jest.fn(async () => {}),
+  useLastNotificationResponse: () => null,
+}));

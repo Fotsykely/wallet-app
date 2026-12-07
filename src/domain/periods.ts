@@ -125,3 +125,9 @@ export function stepSelection(
   const { kind, start, end } = shiftPeriod(resolvePeriod(selection, settings), offset, settings);
   return kind === 'custom' ? { kind, start, end } : { kind, anchor: start };
 }
+
+/** A wall clock time on a given day, `minutes` after midnight, in the phone's time zone. */
+export function atLocalTime(date: LocalDate, minutes: number): number {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(year, month - 1, day, 0, minutes).getTime();
+}

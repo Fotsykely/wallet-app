@@ -113,6 +113,15 @@ Validées le 7 décembre 2026. Elles priment sur [cahier-des-charges.md](cahier-
     traitée, elle apparaît sur l'Accueil dans « À confirmer ». Montant et compte restent
     modifiables ; une annulation peut être défaite.
 
+## Notifications (étape 7)
+
+41. **Désactivées au départ** : proposées une seule fois, après la première dépense prévue, puis
+    réglables dans les Réglages. Rien n'est demandé au lancement.
+42. **Alertes d'enveloppe** : « presque vide » (seuil réglable) et « vide », chacune une fois par
+    enveloppe et par mois budgétaire. Jamais pour une enveloppe verrouillée, ni sans dépense.
+43. **Rappels** : la veille et le jour même, à l'heure choisie (9 h par défaut). Sans alarme exacte
+    (autorisation spéciale sur Android), le téléphone peut les livrer avec un peu de retard.
+
 ## Écarts avec la stack recommandée
 
 - **UI** : composants maison seuls, sans Tamagui ni React Native Paper. Le design est simple et une

@@ -3,6 +3,7 @@ import { DatabaseSummary } from '@/ui/components/DatabaseSummary';
 import { Screen } from '@/ui/components/Screen';
 import { CalendarCard } from '@/ui/settings/CalendarCard';
 import { CategoriesCard } from '@/ui/settings/CategoriesCard';
+import { NotificationsCard } from '@/ui/settings/NotificationsCard';
 import { OverspendingCard } from '@/ui/settings/OverspendingCard';
 
 export default function SettingsScreen() {
@@ -10,6 +11,7 @@ export default function SettingsScreen() {
     <Screen title={fr.tabs.settings}>
       <CalendarCard />
       <OverspendingCard />
+      <NotificationsCard />
       <CategoriesCard />
       <DatabaseSummary />
     </Screen>

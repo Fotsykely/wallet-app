@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { useDatabaseSetup } from '@/db/useDatabaseSetup';
+import { NotificationSync } from '@/notifications/NotificationSync';
 import { DatabaseError } from '@/ui/components/DatabaseError';
 import { Snackbar } from '@/ui/components/Snackbar';
 import { fontAssets, useTheme } from '@/ui/theme';
@@ -52,6 +53,7 @@ export default function RootLayout() {
         <Stack.Screen name="planned/[id]" options={{ presentation: 'modal' }} />
       </Stack>
       <Snackbar />
+      <NotificationSync />
       <StatusBar style={isDark ? 'light' : 'dark'} />
     </ThemeProvider>
   );

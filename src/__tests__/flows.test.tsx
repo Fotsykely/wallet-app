@@ -1,6 +1,7 @@
 import { act, fireEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import * as LocalAuthentication from 'expo-local-authentication';
+import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { Alert } from 'react-native';
 
@@ -77,6 +78,7 @@ afterEach(() => {
     UPDATE envelopes SET archived = 0, monthly_target = 0;
     UPDATE settings SET value = 'false' WHERE key = 'soft_mode';
     DELETE FROM settings WHERE key = 'income_allocation_rules';
+    DELETE FROM settings WHERE key LIKE 'notif%';
   `);
   secureItems.clear();
   useSnackbar.getState().hide();
@@ -558,5 +560,62 @@ describe('planned expenses', () => {
     expect(screen.getByText(fr.cover.title('Courses'))).toBeTruthy();
     await press(new RegExp(`^${fr.seed.unallocated}, `));
     expect(screen.getByText(fr.upcoming.emptyTitle)).toBeTruthy();
+  });
+});
+
+describe('notifications', () => {
+  jest.setTimeout(30_000);
+
+  const schedule = jest.mocked(Notifications.scheduleNotificationAsync);
+  const titles = () => schedule.mock.calls.map(([request]) => request.content.title);
+
+  async function enableNotifications() {
+    await press(fr.tabs.settings, 'tab');
+    await fireEvent(screen.getByLabelText(fr.notifications.enabled), 'valueChange', true);
+    await settle();
+  }
+
+  beforeEach(() => schedule.mockClear());
+
+  it('US13: schedules the reminders of planned expenses', async () => {
+    await renderApp();
+    await fundGroceries();
+    await enableNotifications();
+    expect(Notifications.requestPermissionsAsync).toHaveBeenCalled();
+
+    await press(fr.tabs.upcoming, 'tab');
+    await press(fr.upcoming.add);
+    await fill(fr.planned.amount, '20000');
+    await press(fr.planned.save);
+
+    // Tomorrow: whatever the time of day, at least the reminder of the day itself.
+    expect(titles()).toContain(fr.notifications.plannedTitle.day);
+  });
+
+  it('US20: warns when an envelope is nearly empty', async () => {
+    await renderApp();
+    await fundGroceries();
+    await enableNotifications();
+
+    await press(fr.actions.addTransaction);
+    await type('4', '5', '000');
+    await press(fr.form.save);
+
+    expect(titles()).toContain(fr.notifications.lowTitle('Courses'));
+  });
+
+  it('offers reminders after the first planned expense only', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await renderApp();
+    await fundGroceries();
+    await press(fr.tabs.upcoming, 'tab');
+    for (let i = 0; i < 2; i++) {
+      await press(fr.upcoming.add);
+      await fill(fr.planned.amount, '1000');
+      await press(fr.planned.save);
+    }
+
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(schedule).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,4 @@
-import { isNull } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 
 import type { CalendarSettings } from '@/domain/periods';
 import { parseIncomeRules, type IncomeRule } from '@/domain/rules';
@@ -7,7 +7,20 @@ import { CURRENCIES, type Currency } from '@/domain/types';
 import { settings } from '../schema';
 import type { AppDatabase } from '../types';
 
+export type NotificationSettings = {
+  enabled: boolean;
+  /** Nearly empty and empty envelopes. */
+  envelopes: boolean;
+  unallocated: boolean;
+  planned: boolean;
+  /** Minutes after midnight. */
+  reminderMinutes: number;
+  /** The user has already been asked once whether to turn them on. */
+  offered: boolean;
+};
+
 export type AppSettings = CalendarSettings & {
+  notifications: NotificationSettings;
   currency: Currency;
   alertThresholdPercent: number;
   /** R2 only warns instead of blocking. */
@@ -16,6 +29,14 @@ export type AppSettings = CalendarSettings & {
   /** Start of the last budget month whose leftovers were dealt with. */
   lastRolloverMonth: string;
 };
+
+export function readSetting(db: AppDatabase, key: string): string | undefined {
+  return db
+    .select({ value: settings.value })
+    .from(settings)
+    .where(and(eq(settings.key, key), isNull(settings.deletedAt)))
+    .get()?.value;
+}
 
 /** Missing or unreadable values (an old or edited backup) fall back to the defaults. */
 export function readSettings(db: AppDatabase): AppSettings {
@@ -34,6 +55,14 @@ export function readSettings(db: AppDatabase): AppSettings {
   };
 
   return {
+    notifications: {
+      enabled: values.get('notifications_enabled') === 'true',
+      envelopes: values.get('notify_envelopes') !== 'false',
+      unallocated: values.get('notify_unallocated') !== 'false',
+      planned: values.get('notify_planned') !== 'false',
+      reminderMinutes: integer('reminder_minutes', 0, 24 * 60 - 1, 9 * 60),
+      offered: values.get('notifications_offered') === 'true',
+    },
     currency: CURRENCIES.find((currency) => currency === values.get('currency')) ?? 'MGA',
     weekStartDay: integer('week_start_day', 1, 7, 1),
     monthStartDay: integer('month_start_day', 1, 31, 1),

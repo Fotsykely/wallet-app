@@ -127,6 +127,16 @@ export function readFrequentExpenses(db: AppDatabase, since: number, limit: numb
     .all();
 }
 
+/** When the latest income was entered, or 0. */
+export function readLatestIncomeEntry(db: AppDatabase): number {
+  const latest = db
+    .select({ at: sql<number>`coalesce(max(${transactions.createdAt}), 0)`.mapWith(Number) })
+    .from(transactions)
+    .where(matching({ type: 'income' }))
+    .get();
+  return latest?.at ?? 0;
+}
+
 /** What was used by the expense entered last, to pre-fill the next one. */
 export function readLastExpense(db: AppDatabase) {
   return db
