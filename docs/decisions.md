@@ -36,6 +36,19 @@ Validées le 7 décembre 2026. Elles priment sur [cahier-des-charges.md](cahier-
 11. **Revenus récurrents (V2)** : ajouter un `type` à `planned_expenses` par migration, à ce
     moment-là.
 
+## Base de données (étape 2)
+
+12. **Revenus et ajustements** portent l'`envelope_id` de « À répartir ». Le solde de toute
+    enveloppe se calcule ainsi avec la même formule. Seul un transfert n'a pas d'enveloppe.
+13. **Règles inscrites dans la base** (contraintes `CHECK`) : pas de dépense sans enveloppe (R1),
+    un transfert ne touche aucune enveloppe (R8), montants entiers et positifs (R9).
+14. **Données de départ** : identifiants fixes et `updated_at` à 0. Une sauvegarde restaurée ne
+    crée pas de doublon et ses versions modifiées l'emportent. Elles ne sont créées qu'une fois.
+15. **Colonne ajoutée** : `envelopes.notify_threshold`, pour l'alerte activable par enveloppe (F8).
+16. **Dépense planifiée** : le compte est facultatif jusqu'à la confirmation.
+17. **Icônes et couleurs** : la base stocke un nom d'icône Lucide et une clé de couleur
+    (`amber`, `sky`…), jamais un code hexadécimal, pour que le thème clair/sombre s'applique.
+
 ## Écarts avec la stack recommandée
 
 - **UI** : composants maison seuls, sans Tamagui ni React Native Paper. Le design est simple et une

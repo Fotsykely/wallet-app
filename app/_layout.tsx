@@ -4,6 +4,8 @@ import { Stack } from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { useDatabaseSetup } from '@/db/useDatabaseSetup';
+import { DatabaseError } from '@/ui/components/DatabaseError';
 import { fontAssets, useTheme } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -11,13 +13,15 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const { isDark, colors } = useTheme();
   const [fontsLoaded, fontError] = useFonts(fontAssets);
-  const isReady = fontsLoaded || fontError !== null;
+  const databaseStatus = useDatabaseSetup();
+  const isReady = (fontsLoaded || fontError !== null) && databaseStatus !== 'loading';
 
   useEffect(() => {
     if (isReady) SplashScreen.hideAsync();
   }, [isReady]);
 
   if (!isReady) return null;
+  if (databaseStatus === 'error') return <DatabaseError />;
 
   const baseTheme = isDark ? DarkTheme : DefaultTheme;
   const navigationTheme = {

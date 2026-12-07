@@ -32,8 +32,11 @@ npm start                 # serveur de développement (QR code pour Expo Go)
 npm run check             # typecheck + lint + tests
 npm test -- --coverage
 npm run format
+npm run db:generate       # après toute modification de src/db/schema.ts
 npx expo install <pkg>    # toujours, à la place de npm install
 ```
+
+Ne jamais modifier une migration déjà livrée : en générer une nouvelle.
 
 ## Façon de travailler
 
