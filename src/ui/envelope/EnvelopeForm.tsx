@@ -1,6 +1,6 @@
-import { Archive } from 'lucide-react-native';
+import { Archive, ArrowDown, ArrowUp } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { useDatabaseValue } from '@/db/useDatabaseValue';
 import { amountToInput } from '@/domain/amountInput';
@@ -8,18 +8,26 @@ import { currencyDecimals, parseAmount } from '@/domain/money';
 import { fr } from '@/i18n/fr';
 import { appContext } from '@/services/appContext';
 import type { getEnvelope } from '@/services/budget';
-import { archiveEnvelope, createEnvelope, updateEnvelope } from '@/services/envelopes';
+import {
+  archiveEnvelope,
+  createEnvelope,
+  getEnvelopeOrder,
+  reorderEnvelope,
+  updateEnvelope,
+} from '@/services/envelopes';
 import { getSettings } from '@/services/settings';
 import { useSnackbar } from '@/stores/snackbar';
 import { attempt, errorMessage } from '@/ui/attempt';
 import { AppText } from '@/ui/components/AppText';
 import { Button } from '@/ui/components/Button';
 import { ColorPicker } from '@/ui/components/ColorPicker';
+import { IconButton } from '@/ui/components/IconButton';
 import { ModalScreen } from '@/ui/components/ModalScreen';
 import { SwitchRow } from '@/ui/components/SwitchRow';
 import { TextField } from '@/ui/components/TextField';
 import { haptic } from '@/ui/haptics';
 import { useAuthorization } from '@/ui/security/useAuthorization';
+import { spacing } from '@/ui/theme';
 
 import { IconPicker } from './IconPicker';
 import { UnlockJournal } from './UnlockJournal';
@@ -149,6 +157,7 @@ export function EnvelopeForm({ envelope, onClose }: EnvelopeFormProps) {
           onChange={setNotify}
         />
       )}
+      {envelope && <OrderRow envelopeId={envelope.id} />}
       {envelope && <UnlockJournal envelopeId={envelope.id} currency={currency} />}
       {envelope && (
         <Button
@@ -162,3 +171,33 @@ export function EnvelopeForm({ envelope, onClose }: EnvelopeFormProps) {
     </ModalScreen>
   );
 }
+
+/** Applied at once, unlike the rest of the form. */
+function OrderRow({ envelopeId }: { envelopeId: string }) {
+  const order = useDatabaseValue(getEnvelopeOrder);
+  const index = order.indexOf(envelopeId);
+  const move = (offset: -1 | 1) => attempt(() => reorderEnvelope(appContext, envelopeId, offset));
+
+  return (
+    <View style={styles.order}>
+      <AppText style={styles.orderLabel}>{fr.envelope.position(index + 1, order.length)}</AppText>
+      <IconButton
+        icon={ArrowUp}
+        label={fr.envelope.moveUp}
+        disabled={index <= 0}
+        onPress={() => move(-1)}
+      />
+      <IconButton
+        icon={ArrowDown}
+        label={fr.envelope.moveDown}
+        disabled={index === order.length - 1}
+        onPress={() => move(1)}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  order: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  orderLabel: { flex: 1 },
+});

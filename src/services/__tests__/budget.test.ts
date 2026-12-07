@@ -18,6 +18,7 @@ import {
   createEnvelope,
   fillFromMonthlyTargets,
   previewMonthlyFill,
+  reorderEnvelope,
   updateEnvelope,
   type EnvelopeInput,
 } from '../envelopes';
@@ -46,6 +47,20 @@ const envelope: EnvelopeInput = {
 };
 
 describe('envelopes', () => {
+  it('moves an envelope up or down the list', () => {
+    const { context, db, ids } = createTestContext();
+    const order = () => getBudgetOverview(db, '2026-12-07').envelopes.map((e) => e.id);
+    const [first, second] = order();
+
+    reorderEnvelope(context, second, -1);
+    expect(order().slice(0, 2)).toEqual([second, first]);
+
+    reorderEnvelope(context, second, -1);
+    expect(order()[0]).toBe(second);
+    reorderEnvelope(context, ids.savings, 1);
+    expect(order().at(-1)).toBe(ids.savings);
+  });
+
   it('US07: creates an envelope at the end of the list', () => {
     const { context, db } = createTestContext();
 

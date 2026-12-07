@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, isNull, max, ne } from 'drizzle-orm';
 
 import { readNetAllocations } from '@/db/repositories/balanceTotals';
-import { isActiveEnvelope } from '@/db/repositories/references';
+import { isActiveEnvelope, listActiveEnvelopes } from '@/db/repositories/references';
 import { readSettings } from '@/db/repositories/settings';
 import { envelopes, plannedExpenses } from '@/db/schema';
 import type { AppDatabase } from '@/db/types';
@@ -150,6 +150,34 @@ export function archiveEnvelope(
       .set({ archived: true, updatedAt: tx.now() })
       .where(eq(envelopes.id, id))
       .run();
+  });
+}
+
+/** The user's order, which "fill according to the planned amounts" follows. */
+export function getEnvelopeOrder(db: AppDatabase): string[] {
+  return listActiveEnvelopes(db)
+    .filter((envelope) => !envelope.isSystem)
+    .map((envelope) => envelope.id);
+}
+
+/** Moves an envelope one place up (-1) or down (+1). */
+export function reorderEnvelope(context: ServiceContext, id: string, offset: -1 | 1): void {
+  atomically(context, (tx) => {
+    requireUserEnvelope(tx.db, id);
+    const order = getEnvelopeOrder(tx.db);
+    const from = order.indexOf(id);
+    const to = from + offset;
+    if (to < 0 || to >= order.length) return;
+    [order[from], order[to]] = [order[to], order[from]];
+
+    order.forEach((envelopeId, index) => {
+      tx.db
+        .update(envelopes)
+        // 0 is "À répartir".
+        .set({ sortOrder: index + 1, updatedAt: tx.now() })
+        .where(eq(envelopes.id, envelopeId))
+        .run();
+    });
   });
 }
 
