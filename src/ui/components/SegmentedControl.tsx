@@ -28,6 +28,8 @@ export function SegmentedControl<T extends string>({
           <Pressable
             key={option.value}
             onPress={() => onChange(option.value)}
+            // The track's padding is part of the touch target: 48 dp in all.
+            hitSlop={spacing.xs}
             accessibilityRole="radio"
             accessibilityState={{ checked: isSelected }}
             accessibilityLabel={option.label}
